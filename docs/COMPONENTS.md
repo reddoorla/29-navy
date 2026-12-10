@@ -57,7 +57,7 @@ source. It is the fastest way to recognise what a thing does.
 | [`page-load.ts`](../src/lib/page-load.ts) | `loadPage` | 4 |  |
 | [`page-meta.ts`](../src/lib/page-meta.ts) | `pageMeta` | 2 |  |
 | [`prismicio.ts`](../src/lib/prismicio.ts) | `repositoryName`, `isPlaceholderRepo`, `linkResolver`, `createClient` | 4 |  |
-| [`policy.ts`](../src/lib/privacy/policy.ts) | `PRIVACY_POLICY_DRAFT`, `PRIVACY_PATH`, `formatEffectiveDate` | 2 |  |
+| [`policy.ts`](../src/lib/privacy/policy.ts) | `PRIVACY_POLICY_DRAFT`, `PRIVACY_PATH`, `formatEffectiveDate` | 2 | The privacy policy's switches: final since the lawyer's 12-10 review (decision 2026-12-10-1959, answer 2(a)), so no DRAFT banner and no noindex |
 | [`services.ts`](../src/lib/privacy/services.ts) | `SERVICE_HOSTS`, `maskComments`, `startsAnalytics`, `CSP_FALLBACK`, `cspAdmits`, `deriveBuildServices`, `withRuntime` | 26 |  |
 | [`cms-framing.ts`](../src/lib/security/cms-framing.ts) | `CMS_FRAMED_ROUTES`, `CMS_FRAME_ANCESTORS`, `isCmsFramedRoute`, `widenFrameAncestors` | — | Routes the CMS loads in an iframe from another origin |
 | [`seo.ts`](../src/lib/seo.ts) | `SITE_NAME`, `SITE_LOCALE`, `DEFAULT_DESCRIPTION`, `DEFAULT_OG_IMAGE`, `OG_IMAGE_WIDTH`, `OG_IMAGE_HEIGHT`, `composeTitle`, `jsonLdScript`, `PRERENDER_PLACEHOLDER_ORIGIN`, `siteOrigin`, `canonicalUrl`, `resolveOgImage`, `organizationJsonLd` | 24 | Site-wide SEO configuration + helpers |

@@ -1,11 +1,11 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("/privacy", { tag: "@smoke" }, () => {
-  test("renders the DRAFT policy and asks not to be indexed", async ({ page }) => {
+  test("renders the final policy and lets it be indexed", async ({ page }) => {
     const response = await page.goto("/privacy", { waitUntil: "domcontentloaded" });
     expect(response?.status()).toBe(200);
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
-    await expect(page.getByTestId("privacy-draft")).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    await expect(page.getByTestId("privacy-draft")).toHaveCount(0);
     await expect(page.getByTestId("service-netlify")).toBeVisible();
     await expect(page.getByTestId("service-ga4")).toBeVisible();
     await expect(page.getByTestId("service-forms")).toHaveCount(0);

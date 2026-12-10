@@ -1,4 +1,5 @@
-export const PRIVACY_POLICY_DRAFT = true;
+// The privacy policy's switches: final since the lawyer's 12-10 review (decision 2026-12-10-1959, answer 2(a)), so no DRAFT banner and no noindex.
+export const PRIVACY_POLICY_DRAFT = false;
 
 export const PRIVACY_PATH = "/privacy";
 
