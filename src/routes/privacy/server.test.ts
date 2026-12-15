@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { DEFAULT_DESCRIPTION } from "$lib/seo";
 
 const env: Record<string, string | undefined> = {};
 vi.mock("$app/env/public", () => ({
@@ -45,6 +46,11 @@ describe("the privacy page's load", () => {
   it("carries the build-time switches and renders the final policy, indexable", () => {
     const out = run();
     expect(out.title).toBe("Privacy Policy");
+    const description = (out as unknown as { meta_description?: string }).meta_description;
+    expect(description, "/privacy's own meta description").toMatch(/\S/);
+    expect(description, "not the site default the other pages fall back to").not.toBe(
+      DEFAULT_DESCRIPTION,
+    );
     expect(out.privacy.services.forms).toBe(true);
     expect(out.privacy.draft).toBe(false);
     expect((out as unknown as { noindex: boolean }).noindex).toBe(false);
