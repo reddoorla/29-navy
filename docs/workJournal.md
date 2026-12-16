@@ -3182,3 +3182,11 @@ The gate is `tests/smoke/titles-meta.spec.ts` (`@smoke`). It requests every 200 
 Beliefs corrected: `pnpm verify` cannot finish in a cloud container. This repo's Playwright pins a browser build the container does not have, so the axe step and every browser-driven smoke spec fail at `browserType.launch`. Only the request-based specs, the new gate among them, ran locally. CI is the authority for the rest, and it passed.
 
 Landed on `staging`, where `staging--29-navy.netlify.app/privacy` serves the description. Production waits for the next staging → main promotion, which is the operator's.
+
+## 2026-12-16 — A backslash or control character in a uid answers 404, not 500 (#151)
+
+`https://29-navy.netlify.app/foo%5C` answered 500 while a plain miss answered 404 (P1-145 census, 2026-12-16). `@prismicio/client` escapes `"` but not `\` when it builds a query, so uid `foo\` threw a ParsingError, and `loadPage` rethrows everything that is not a miss. `loadPage` now answers 404 before it queries when the uid holds a backslash or a `\p{Cc}` control character, the guard from reddoorla/reddoor-starter#262 (squash `17bd9a9`). No Prismic uid can hold either, so nothing real is turned away. Both routes that look a page up from the URL (`[[preview=preview]]/[uid]`, and the home route, which passes the literal `"home"`) go through `loadPage`.
+
+The new test went red with the guard removed (1 of 5 failed). Review round 1 (Opus) was clean. `docs/COMPONENTS.md` was regenerated for the new test count. Beliefs corrected: the 12-15 entry above says `pnpm verify` cannot finish in a cloud container. Today it finished green (25 `@smoke` passed) once maintenance's cloud setup hook had installed the pinned Playwright browsers.
+
+Landed on `staging`. Production gets it at the operator's next staging → main promotion.
