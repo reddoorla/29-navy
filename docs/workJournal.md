@@ -3190,3 +3190,7 @@ Landed on `staging`, where `staging--29-navy.netlify.app/privacy` serves the des
 The new test went red with the guard removed (1 of 5 failed). Review round 1 (Opus) was clean. `docs/COMPONENTS.md` was regenerated for the new test count. Beliefs corrected: the 12-15 entry above says `pnpm verify` cannot finish in a cloud container. Today it finished green (25 `@smoke` passed) once maintenance's cloud setup hook had installed the pinned Playwright browsers.
 
 Landed on `staging`. Production gets it at the operator's next staging → main promotion.
+
+## 2026-12-19 — The privacy page's Turnstile clause keeps its space ("your message and is used", not "messageand")
+
+Ported from reddoorla/reddoor-starter#263. Svelte 5 trims whitespace at a block's edge, so the line break between `{#if s.turnstile}` and "and" vanished, and with Turnstile on a visitor read "goes to Reddoor with your messageand is used to confirm the form came from a real browser". "message" now sits inside both branches, so the space is inside a text node; the lawyer's wording is otherwise unchanged. The starter's test came with it: it asserts the full phrase with Turnstile on and off, and it fails on the old page (1 of 15 or 16).
