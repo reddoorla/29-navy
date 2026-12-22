@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // exposed as a getter so the endpoint's live ES binding re-reads it.
 const mocks = vi.hoisted(() => ({
   isPlaceholderRepo: false,
+  privacyDraft: false,
   getAllByType: vi.fn<() => Promise<unknown[]>>(),
 }));
 
@@ -14,6 +15,18 @@ vi.mock("$lib/prismicio", () => ({
     return mocks.isPlaceholderRepo;
   },
 }));
+
+// The DRAFT switch is a constant in the module, so it is mocked as a getter the
+// same way: only that export changes, the path stays the real one.
+vi.mock("$lib/privacy/policy", async (importOriginal) => {
+  const real = await importOriginal<typeof import("$lib/privacy/policy")>();
+  return {
+    ...real,
+    get PRIVACY_POLICY_DRAFT() {
+      return mocks.privacyDraft;
+    },
+  };
+});
 
 import { GET } from "./+server";
 
@@ -28,6 +41,7 @@ const locsIn = (xml: string) => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m
 
 beforeEach(() => {
   mocks.isPlaceholderRepo = false;
+  mocks.privacyDraft = false;
   mocks.getAllByType.mockReset();
   mocks.getAllByType.mockResolvedValue([
     { uid: "home", last_publication_date: "2026-09-12T17:49:00.000Z" },
@@ -37,6 +51,24 @@ beforeEach(() => {
 
 describe("GET /sitemap.xml", () => {
   it("lists one absolute URL per page document, home at the root", async () => {
+    const xml = await (await get("https://29navy.com")).text();
+    expect(locsIn(xml)).toEqual([
+      "https://29navy.com/",
+      "https://29navy.com/terms",
+      "https://29navy.com/privacy",
+    ]);
+  });
+
+  // /privacy is a hand-built route, so no Prismic query can find it (#141).
+  // It has no publication date, and "now" would claim a change on every fetch,
+  // so its entry carries no <lastmod>.
+  it("lists the privacy page, without a lastmod", async () => {
+    const xml = await (await get("https://29navy.com")).text();
+    expect(xml).toMatch(/<loc>https:\/\/29navy\.com\/privacy<\/loc>\s*<\/url>/);
+  });
+
+  it("keeps the privacy page out while its policy is a DRAFT", async () => {
+    mocks.privacyDraft = true;
     const xml = await (await get("https://29navy.com")).text();
     expect(locsIn(xml)).toEqual(["https://29navy.com/", "https://29navy.com/terms"]);
   });
