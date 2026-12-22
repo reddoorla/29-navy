@@ -3194,3 +3194,13 @@ Landed on `staging`. Production gets it at the operator's next staging → main 
 ## 2026-12-19 — The privacy page's Turnstile clause keeps its space ("your message and is used", not "messageand")
 
 Ported from reddoorla/reddoor-starter#263. Svelte 5 trims whitespace at a block's edge, so the line break between `{#if s.turnstile}` and "and" vanished, and with Turnstile on a visitor read "goes to Reddoor with your messageand is used to confirm the form came from a real browser". "message" now sits inside both branches, so the space is inside a text node; the lawyer's wording is otherwise unchanged. The starter's test came with it: it asserts the full phrase with Turnstile on and off, and it fails on the old page (1 of 15 or 16).
+
+## 2026-12-22 — The sitemap lists /privacy (#141)
+
+`https://29navy.com/sitemap.xml` listed one URL, `/`. `/privacy` has been live and indexable since the 12-10 promotion (final policy, own title, description and canonical), but the sitemap builds its entries from Prismic `page` documents, and `/privacy` is a route in the filesystem that no Prismic query can find. Found again by the 12-22 Reddoor-wide review (slice F07); the issue is #141, open since 12-10.
+
+The route now adds `PRIVACY_PATH` after the Prismic pages unless `PRIVACY_POLICY_DRAFT` is true, the same switch the page's own `noindex` used while the policy was a draft. The entry carries no `<lastmod>`: the page has no publication date, and "now" would claim a change on every fetch. This is julia-johnson's `staticRoutes` approach, cut down to the one route this site has. Nothing is listed on a Netlify host or an unwired placeholder, as before.
+
+Two mutations, both caught: listing the page regardless of the draft switch turned "keeps the privacy page out while its policy is a DRAFT" red (1 of 6), and always printing `<lastmod>` turned "lists the privacy page, without a lastmod" red (1 of 6).
+
+The same gap is in the starter's sitemap route, so every site that took the privacy page from it has it unless it fixed it locally; that is in the review's findings, not in this PR. Nothing a visitor sees changes. Production gets it at the operator's next staging → main promotion.

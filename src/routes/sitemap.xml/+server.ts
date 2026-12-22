@@ -1,5 +1,6 @@
 import { createClient, isPlaceholderRepo } from "$lib/prismicio";
 import { isNetlifyHost } from "$lib/indexability";
+import { PRIVACY_PATH, PRIVACY_POLICY_DRAFT } from "$lib/privacy/policy";
 import type { RequestHandler } from "./$types";
 
 // Per request rather than prerendered, for the same reason as robots.txt: a
@@ -16,18 +17,25 @@ export const GET: RequestHandler = async ({ fetch, url }) => {
   // and empty on the Netlify host, where a sitemap would be an invitation to
   // index a duplicate of the client's site (robots.txt refuses the same host).
   // The document fetch is skipped in both cases — nothing would be listed.
-  const entries: { path: string; lastmod: string }[] =
+  //
+  // /privacy is a route in the filesystem, which no Prismic query can find
+  // (#141), so it is added by hand once its policy is final. It carries no
+  // <lastmod>: it has no publication date, and "now" would claim the page
+  // changed on every fetch.
+  const entries: { path: string; lastmod?: string }[] =
     isPlaceholderRepo || isNetlifyHost(url.hostname)
       ? []
-      : (await createClient({ fetch }).getAllByType("page")).map((page) => ({
-          path: page.uid === "home" ? "/" : `/${page.uid}`,
-          lastmod: new Date(page.last_publication_date ?? Date.now()).toISOString(),
-        }));
+      : [
+          ...(await createClient({ fetch }).getAllByType("page")).map((page) => ({
+            path: page.uid === "home" ? "/" : `/${page.uid}`,
+            lastmod: new Date(page.last_publication_date ?? Date.now()).toISOString(),
+          })),
+          ...(PRIVACY_POLICY_DRAFT ? [] : [{ path: PRIVACY_PATH }]),
+        ];
 
   const urls = entries.map(
     ({ path, lastmod }) => `  <url>
-    <loc>${origin}${path}</loc>
-    <lastmod>${lastmod}</lastmod>
+    <loc>${origin}${path}</loc>${lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ""}
   </url>`,
   );
 
