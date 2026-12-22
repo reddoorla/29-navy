@@ -50,7 +50,7 @@ beforeEach(() => {
 });
 
 describe("GET /sitemap.xml", () => {
-  it("lists one absolute URL per page document, home at the root", async () => {
+  it("lists each page document, home at the root, then /privacy", async () => {
     const xml = await (await get("https://29navy.com")).text();
     expect(locsIn(xml)).toEqual([
       "https://29navy.com/",
