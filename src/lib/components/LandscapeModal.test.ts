@@ -181,7 +181,14 @@ describe("LandscapeModal", () => {
     await waitFor(() => expect(document.activeElement).toBe(main));
   });
 
-  it("takes focus again when the phone turns back while the dialog is fading out", async () => {
+  it("keeps the visitor's place when the phone turns back while the dialog is fading out", async () => {
+    const link = document.createElement("a");
+    link.href = "/";
+    const main = document.createElement("main");
+    main.id = "main-content";
+    main.tabIndex = -1;
+    document.body.append(link, main);
+    link.focus();
     const phone = stubPhone(true, { reducedMotion: false });
     render(LandscapeModal);
     await waitFor(() => expect(document.activeElement).toBe(closeButton()));
@@ -199,5 +206,8 @@ describe("LandscapeModal", () => {
     closeButton().blur();
     phone.turn(true);
     await waitFor(() => expect(document.activeElement).toBe(closeButton()));
+    Element.prototype.animate = finishAtOnce;
+    await fireEvent.click(closeButton());
+    await waitFor(() => expect(document.activeElement).toBe(link));
   });
 });

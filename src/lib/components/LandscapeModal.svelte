@@ -51,7 +51,7 @@
 
     const update = () => {
       const show = !dismissed && coarse.matches && landscape.matches;
-      if (show && !showLandscapeModal) focusedBefore = document.activeElement as HTMLElement | null;
+      if (show && !closeEl) focusedBefore = document.activeElement as HTMLElement | null;
       showLandscapeModal = show;
     };
 
@@ -66,24 +66,28 @@
 </script>
 
 {#if showLandscapeModal}
-  <div
-    transition:fade
-    onintrostart={focusClose}
-    use:trapFocus={{ onEscape: dismiss, restoreFocus: focusAfterClose }}
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="landscape-heading"
-    class="w-screen h-screen fixed bg-black flex justify-center items-center top-0 left-0 z-50"
-  >
-    <button
-      bind:this={closeEl}
-      type="button"
-      class="absolute top-4 right-8 flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-white"
-      onclick={dismiss}
-      aria-label="Close"
+  <!-- Svelte makes the dialog inert while it fades, so a second tap on the X
+       would land on the page's own links; this layer takes it until then. -->
+  <div class="fixed inset-0 z-50">
+    <div
+      transition:fade
+      onintrostart={focusClose}
+      use:trapFocus={{ onEscape: dismiss, restoreFocus: focusAfterClose }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="landscape-heading"
+      class="w-screen h-screen fixed bg-black flex justify-center items-center top-0 left-0 z-50"
     >
-      <X size={24} />
-    </button>
-    <h3 id="landscape-heading" class="text-white">Please Switch to Portrait Mode</h3>
+      <button
+        bind:this={closeEl}
+        type="button"
+        class="absolute top-4 right-8 flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-white"
+        onclick={dismiss}
+        aria-label="Close"
+      >
+        <X size={24} />
+      </button>
+      <h3 id="landscape-heading" class="text-white">Please Switch to Portrait Mode</h3>
+    </div>
   </div>
 {/if}
