@@ -59,12 +59,12 @@ test.describe("the portrait-mode dialog on a phone", { tag: "@smoke" }, () => {
       page,
     }) => {
       await page.emulateMedia({ reducedMotion });
-      // Stretch the dialog's closing, so the second tap always lands during it.
+      // Stretch the closing (Svelte makes what is leaving inert), so the second
+      // tap always lands during it.
       await page.addInitScript(() => {
         const animate = Element.prototype.animate;
         Element.prototype.animate = function (keyframes, options) {
-          const layer = document.querySelector('[aria-labelledby="landscape-heading"]');
-          const stretch = layer?.parentElement?.contains(this) && typeof options === "object";
+          const stretch = (this as HTMLElement).inert && typeof options === "object";
           return animate.call(
             this,
             keyframes,
