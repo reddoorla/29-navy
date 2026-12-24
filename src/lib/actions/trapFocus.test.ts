@@ -386,3 +386,42 @@ describe("trapFocus — enabled option", () => {
     expect(e.defaultPrevented).toBe(false);
   });
 });
+
+describe("trapFocus — a second overlay opens over the first", () => {
+  function stacked(onLowerEscape = vi.fn(), onUpperEscape = vi.fn()) {
+    const lower = overlayWithButtons(["lower first", "lower last"]);
+    const upper = overlayWithButtons(["upper"]);
+    mountTrap(lower.overlay, { onEscape: onLowerEscape });
+    const upperTrap = mountTrap(upper.overlay, { onEscape: onUpperEscape });
+    return { lower, upper, upperTrap, onLowerEscape, onUpperEscape };
+  }
+
+  it("keeps focus in the overlay on top instead of fighting over it", () => {
+    const { lower, upper } = stacked();
+    expect(document.activeElement).toBe(upper.buttons[0]);
+    lower.buttons[0].focus();
+    expect(document.activeElement).toBe(upper.buttons[0]);
+  });
+
+  it("sends Escape to the overlay on top only, window listeners included", () => {
+    const onWindowEscape = vi.fn();
+    window.addEventListener("keydown", onWindowEscape);
+    const { upper, onLowerEscape, onUpperEscape } = stacked();
+    upper.buttons[0].dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+    );
+    window.removeEventListener("keydown", onWindowEscape);
+    expect(onUpperEscape).toHaveBeenCalledOnce();
+    expect(onLowerEscape).not.toHaveBeenCalled();
+    expect(onWindowEscape).not.toHaveBeenCalled();
+  });
+
+  it("hands the trap back to the lower overlay when the top one closes", () => {
+    const { lower, upperTrap } = stacked();
+    upperTrap.destroy();
+    expect(document.activeElement).toBe(lower.buttons[0]);
+    lower.buttons[1].focus();
+    expect(pressTab(lower.buttons[1]).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(lower.buttons[0]);
+  });
+});
