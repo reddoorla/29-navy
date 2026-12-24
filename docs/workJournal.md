@@ -3204,3 +3204,13 @@ The route now adds `PRIVACY_PATH` after the Prismic pages unless `PRIVACY_POLICY
 Two mutations, both caught: listing the page regardless of the draft switch turned "keeps the privacy page out while its policy is a DRAFT" red (1 of 6), and always printing `<lastmod>` turned "lists the privacy page, without a lastmod" red (1 of 6).
 
 The same gap is in the starter's sitemap route, so every site that took the privacy page from it has it unless it fixed it locally; that is in the review's findings, not in this PR. Nothing a visitor sees changes. Production gets it at the operator's next staging → main promotion.
+
+## 2026-12-24 — The "Please Switch to Portrait Mode" dialog can be closed
+
+A phone held sideways got a full-screen black dialog with no button, no Escape and no focus: on production at 844×390 it covered 844×390 with 0 controls in it, and Escape and a tap did nothing. The operator's answer (12-23, Q54 of the Reddoor-wide review, finding F07-14) was to make it dismissible, not to remove it. Its words and look are unchanged. It now has the mobile menu's own X (44×44, white, top right, named "Close"), Escape closes it, and a dismissal lasts the visit: a flag in the component for the next turn of the phone, and `sessionStorage` for the next full page load. With storage blocked it still closes, and holds until the next full load.
+
+Giving this dialog a focus trap exposed a fault in `trapFocus`: two active traps answer the same `focusin` and pull focus back and forth without end. Opening the menu and then turning the phone is exactly that case. Only the newest trap now acts, and one Escape closes one overlay, so the menu is still open underneath.
+
+Belief corrected on contact: sending focus to `<main>` after a close looked harmless and passed every unit test. In a real browser it scrolled the page from 0 to 124, putting the top of `<main>` under the viewport's edge and the nav out of sight. `trapFocus` now restores focus with `preventScroll`, which is what a native `<dialog>` does.
+
+ERP Industrials and Alamo Anatomy carry the same dialog and get the same change in their own PRs. The starter ships it too, and is not changed here.

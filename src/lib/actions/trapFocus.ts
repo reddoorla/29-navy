@@ -14,6 +14,10 @@
 // see every key, and a `focusin` listener pulls focus straight back into the
 // overlay the moment it lands outside.
 //
+// Overlays can stack (a phone turned sideways with the menu open puts the
+// portrait-mode dialog over it). Only the newest active trap acts: two of them
+// answering the same `focusin` pull focus back and forth without end.
+//
 // Degenerate case: an overlay with no focusable children (e.g. an informational
 // "rotate your device" modal) gets focus moved to the container but NO Tab trap
 // and NO focusin recovery, because trapping with no focusable target and no
@@ -54,6 +58,8 @@ function focusable(node: HTMLElement): HTMLElement[] {
   );
 }
 
+const activeTraps: HTMLElement[] = [];
+
 export function trapFocus(node: HTMLElement, options: TrapFocusOptions = {}) {
   let opts = options;
   let active = false;
@@ -73,9 +79,15 @@ export function trapFocus(node: HTMLElement, options: TrapFocusOptions = {}) {
     }
   };
 
+  const isTopmost = () => activeTraps.at(-1) === node;
+
   const onKeydown = (e: KeyboardEvent) => {
+    if (!isTopmost()) return;
     if (e.key === "Escape" && opts.onEscape) {
       e.preventDefault();
+      // One Escape closes one overlay: the trap below becomes topmost only
+      // after this event, and a host's own window listener must not hear it.
+      e.stopImmediatePropagation();
       opts.onEscape();
       return;
     }
@@ -105,6 +117,7 @@ export function trapFocus(node: HTMLElement, options: TrapFocusOptions = {}) {
   // programmatic focus, …) — pull it back in. Skipped when the overlay has no
   // focusable children, for the same 2.1.2 reason the Tab trap is (see header).
   const onFocusin = (e: FocusEvent) => {
+    if (!isTopmost()) return;
     if (node.contains(e.target as Node)) return;
     if (focusable(node).length === 0) return;
     moveFocusIn();
@@ -113,10 +126,11 @@ export function trapFocus(node: HTMLElement, options: TrapFocusOptions = {}) {
   const activate = () => {
     if (active) return;
     active = true;
+    activeTraps.push(node);
     previouslyFocused = document.activeElement as HTMLElement | null;
     // Defer past the open transition so the element is laid out before focusing.
     requestAnimationFrame(() => {
-      if (active) moveFocusIn();
+      if (active && isTopmost()) moveFocusIn();
     });
     // Document-level so the trap still sees events after focus has escaped the
     // overlay — a node-scoped listener would be unreachable from outside it.
@@ -127,6 +141,7 @@ export function trapFocus(node: HTMLElement, options: TrapFocusOptions = {}) {
   const deactivate = () => {
     if (!active) return;
     active = false;
+    activeTraps.splice(activeTraps.indexOf(node), 1);
     document.removeEventListener("keydown", onKeydown);
     document.removeEventListener("focusin", onFocusin);
     // Defer a frame so a trigger that re-mounts on close exists before we focus
@@ -142,7 +157,9 @@ export function trapFocus(node: HTMLElement, options: TrapFocusOptions = {}) {
       // user has focused in the meantime.
       const current = document.activeElement;
       if (current === null || current === document.body || node.contains(current)) {
-        target.focus();
+        // The page stays where the visitor left it, as when a native <dialog>
+        // closes: focusing <main> would otherwise scroll it under the nav.
+        target.focus({ preventScroll: true });
       }
     });
   };
