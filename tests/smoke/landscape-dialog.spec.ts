@@ -11,12 +11,17 @@ test.describe("the portrait-mode dialog on a phone", { tag: "@smoke" }, () => {
   });
 
   test("shows sideways, closes with a tap, and stays closed for the visit", async ({ page }) => {
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.goto("/", { waitUntil: "networkidle" });
     const dialog = page.getByRole("dialog", { name: "Please Switch to Portrait Mode" });
     await expect(dialog).toBeVisible();
-    await dialog.getByRole("button", { name: "Close" }).tap();
+    const close = dialog.getByRole("button", { name: "Close" });
+    await expect(close.locator("svg")).toBeVisible();
+    await close.tap();
     await expect(dialog).toHaveCount(0);
-    await expect(page.locator("#main-content")).toBeFocused();
+    const main = page.locator("#main-content");
+    await expect(main).toBeFocused();
+    // Focus lands on the whole page's container; a ring there frames the page.
+    await expect(main).toHaveCSS("outline-style", "none");
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
     await page.setViewportSize(PORTRAIT);
@@ -42,9 +47,26 @@ test.describe("the portrait-mode dialog on a phone", { tag: "@smoke" }, () => {
     await page.setViewportSize(LANDSCAPE);
     const dialog = page.getByRole("dialog", { name: "Please Switch to Portrait Mode" });
     await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
+    await dialog.getByRole("button", { name: "Close" }).click({ trial: true });
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     await expect(menu).toBeVisible();
     await expect(menuClose).toBeFocused();
+  });
+
+  test("does not lose focus when the menu button it came from is hidden sideways", async ({
+    page,
+  }) => {
+    await page.setViewportSize(PORTRAIT);
+    await page.goto("/", { waitUntil: "networkidle" });
+    const burger = page.getByRole("button", { name: "Open menu" });
+    await burger.tap();
+    await page.getByRole("button", { name: "Close menu" }).tap();
+    await expect(burger).toBeFocused();
+
+    await page.setViewportSize(LANDSCAPE);
+    const dialog = page.getByRole("dialog", { name: "Please Switch to Portrait Mode" });
+    await dialog.getByRole("button", { name: "Close" }).tap();
+    await expect(page.locator("#main-content")).toBeFocused();
   });
 });

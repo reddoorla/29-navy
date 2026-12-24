@@ -8,7 +8,8 @@
 
   let showLandscapeModal = $state(false);
   let dismissed = false;
-  let focusedBefore: Element | null = null;
+  let focusedBefore: HTMLElement | null = null;
+  let closeEl = $state<HTMLButtonElement>();
 
   // Reading or writing sessionStorage throws when the browser blocks storage;
   // `dismissed` alone then holds until the next full page load.
@@ -30,12 +31,16 @@
     }
   }
 
-  // On a page that loaded sideways nothing had focus, and leaving it on <body>
-  // would start the next Tab after the removed dialog, at the page's end.
+  // Focus goes back to the control that had it. When none did, or it is gone
+  // or hidden at this width (the menu's burger is), the main content takes it.
   const focusAfterClose = () =>
-    focusedBefore && focusedBefore !== document.body
-      ? undefined
+    focusedBefore !== document.body && focusedBefore?.getClientRects().length
+      ? focusedBefore
       : document.getElementById("main-content");
+
+  // Turned back mid-fade, Svelte revives this same dialog without remounting
+  // it, so `trapFocus` does not move focus in a second time.
+  const focusClose = () => closeEl?.focus({ preventScroll: true });
 
   onMount(() => {
     dismissed = wasDismissed();
@@ -46,7 +51,7 @@
 
     const update = () => {
       const show = !dismissed && coarse.matches && landscape.matches;
-      if (show && !showLandscapeModal) focusedBefore = document.activeElement;
+      if (show && !showLandscapeModal) focusedBefore = document.activeElement as HTMLElement | null;
       showLandscapeModal = show;
     };
 
@@ -63,6 +68,7 @@
 {#if showLandscapeModal}
   <div
     transition:fade
+    onintrostart={focusClose}
     use:trapFocus={{ onEscape: dismiss, restoreFocus: focusAfterClose }}
     role="dialog"
     aria-modal="true"
@@ -70,6 +76,7 @@
     class="w-screen h-screen fixed bg-black flex justify-center items-center top-0 left-0 z-50"
   >
     <button
+      bind:this={closeEl}
       type="button"
       class="absolute top-4 right-8 flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-white"
       onclick={dismiss}

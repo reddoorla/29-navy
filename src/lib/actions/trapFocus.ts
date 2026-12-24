@@ -18,8 +18,8 @@
 // portrait-mode dialog over it). Only the newest active trap acts: two of them
 // answering the same `focusin` pull focus back and forth without end.
 //
-// Degenerate case: an overlay with no focusable children (e.g. an informational
-// "rotate your device" modal) gets focus moved to the container but NO Tab trap
+// Degenerate case: an overlay with no focusable children (e.g. a purely
+// informational modal) gets focus moved to the container but NO Tab trap
 // and NO focusin recovery, because trapping with no focusable target and no
 // Escape would itself be a keyboard trap (2.1.2). Pass `onEscape` for overlays
 // that should close on Escape; omit it where the host component already handles
@@ -85,9 +85,9 @@ export function trapFocus(node: HTMLElement, options: TrapFocusOptions = {}) {
     if (!isTopmost()) return;
     if (e.key === "Escape" && opts.onEscape) {
       e.preventDefault();
-      // One Escape closes one overlay: the trap below becomes topmost only
-      // after this event, and a host's own window listener must not hear it.
-      e.stopImmediatePropagation();
+      // One Escape closes one overlay: a host's own window listener, serving
+      // an overlay underneath, must not hear it.
+      e.stopPropagation();
       opts.onEscape();
       return;
     }
@@ -130,7 +130,7 @@ export function trapFocus(node: HTMLElement, options: TrapFocusOptions = {}) {
     previouslyFocused = document.activeElement as HTMLElement | null;
     // Defer past the open transition so the element is laid out before focusing.
     requestAnimationFrame(() => {
-      if (active && isTopmost()) moveFocusIn();
+      if (active) moveFocusIn();
     });
     // Document-level so the trap still sees events after focus has escaped the
     // overlay — a node-scoped listener would be unreachable from outside it.

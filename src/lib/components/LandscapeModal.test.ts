@@ -6,12 +6,12 @@ type Listener = () => void;
 
 // A phone that can be turned: both queries the component asks report coarse +
 // landscape, and turn() notifies the listeners the way a real rotation does.
-function stubPhone(initiallyLandscape: boolean) {
+function stubPhone(initiallyLandscape: boolean, { reducedMotion = true } = {}) {
   let isLandscape = initiallyLandscape;
   const listeners = new Set<Listener>();
   vi.stubGlobal("matchMedia", (query: string) => ({
     get matches() {
-      if (query.includes("prefers-reduced-motion")) return true;
+      if (query.includes("prefers-reduced-motion")) return reducedMotion;
       if (query.includes("orientation: landscape")) return isLandscape;
       return query.includes("pointer: coarse");
     },
@@ -35,7 +35,7 @@ beforeEach(() => {
   sessionStorage.clear();
   // jsdom performs no layout; trapFocus filters on client rects.
   vi.spyOn(Element.prototype, "getClientRects").mockImplementation(function (this: Element) {
-    return (this.isConnected ? [{}] : []) as unknown as DOMRectList;
+    return (this.isConnected && !this.hasAttribute("hidden") ? [{}] : []) as unknown as DOMRectList;
   });
   // Nor does it ship element.animate, which Svelte's transitions call: finish
   // each animation on the next tick so a closing dialog leaves the DOM.
@@ -78,12 +78,16 @@ describe("LandscapeModal", () => {
     await waitFor(() => expect(dialog()).toBeNull());
   });
 
-  it("closes on Escape", async () => {
-    stubPhone(true);
+  it("closes on Escape, for the visit too", async () => {
+    const phone = stubPhone(true);
     render(LandscapeModal);
     await waitFor(() => expect(document.activeElement).toBe(closeButton()));
     await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     await waitFor(() => expect(dialog()).toBeNull());
+    phone.turn(false);
+    phone.turn(true);
+    await settle();
+    expect(dialog()).toBeNull();
   });
 
   it("stays dismissed when the phone is turned again", async () => {
@@ -159,5 +163,41 @@ describe("LandscapeModal", () => {
     await waitFor(() => expect(document.activeElement).toBe(closeButton()));
     await fireEvent.click(closeButton());
     await waitFor(() => expect(document.activeElement).toBe(main));
+  });
+
+  // The menu's burger is hidden at a sideways phone's width.
+  it("sends focus to the main content when the control that had it is now hidden", async () => {
+    const main = document.createElement("main");
+    main.id = "main-content";
+    main.tabIndex = -1;
+    const burger = document.createElement("button");
+    document.body.append(burger, main);
+    burger.focus();
+    stubPhone(true);
+    render(LandscapeModal);
+    await waitFor(() => expect(document.activeElement).toBe(closeButton()));
+    burger.hidden = true;
+    await fireEvent.click(closeButton());
+    await waitFor(() => expect(document.activeElement).toBe(main));
+  });
+
+  it("takes focus again when the phone turns back while the dialog is fading out", async () => {
+    const phone = stubPhone(true, { reducedMotion: false });
+    render(LandscapeModal);
+    await waitFor(() => expect(document.activeElement).toBe(closeButton()));
+    // Hold the fade itself open. Svelte plays an empty animation of duration 0
+    // before it, which still has to finish.
+    const finishAtOnce = Element.prototype.animate;
+    Element.prototype.animate = function (keyframes, options) {
+      const { duration } = options as KeyframeAnimationOptions;
+      if (duration === 0) return finishAtOnce.call(this, keyframes, options);
+      return { onfinish: null, cancel() {}, currentTime: 0 } as unknown as Animation;
+    };
+    phone.turn(false);
+    await settle();
+    // A browser drops focus from the fading dialog, which Svelte makes inert.
+    closeButton().blur();
+    phone.turn(true);
+    await waitFor(() => expect(document.activeElement).toBe(closeButton()));
   });
 });
