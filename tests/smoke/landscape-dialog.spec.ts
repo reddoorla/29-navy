@@ -54,28 +54,32 @@ test.describe("the portrait-mode dialog on a phone", { tag: "@smoke" }, () => {
     await expect(menuClose).toBeFocused();
   });
 
-  test("a double tap on the close control does not reach the link behind it", async ({ page }) => {
-    // The shared config forces reduced motion; the fade is what taps fell
-    // through. Stretched, so the second tap always lands during it.
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.addInitScript(() => {
-      const animate = Element.prototype.animate;
-      Element.prototype.animate = function (keyframes, options) {
-        const stretch = this.getAttribute("role") === "dialog" && typeof options === "object";
-        return animate.call(
-          this,
-          keyframes,
-          stretch ? { ...options, duration: Number(options.duration) * 5 } : options,
-        );
-      };
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`a double tap on the close control does not reach the link behind it (motion: ${reducedMotion})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      // Stretch the dialog's closing, so the second tap always lands during it.
+      await page.addInitScript(() => {
+        const animate = Element.prototype.animate;
+        Element.prototype.animate = function (keyframes, options) {
+          const layer = document.querySelector('[aria-labelledby="landscape-heading"]');
+          const stretch = layer?.parentElement?.contains(this) && typeof options === "object";
+          return animate.call(
+            this,
+            keyframes,
+            stretch ? { ...options, duration: Number(options.duration) * 5 } : options,
+          );
+        };
+      });
+      await page.goto("/", { waitUntil: "networkidle" });
+      const close = page.locator('[aria-labelledby="landscape-heading"] button');
+      await close.tap();
+      await close.tap({ force: true, timeout: 5000 });
+      await expect(close).toHaveCount(0);
+      expect(new URL(page.url()).hash).toBe("");
     });
-    await page.goto("/", { waitUntil: "networkidle" });
-    const close = page.locator('[aria-labelledby="landscape-heading"] button');
-    await close.tap();
-    await close.tap({ force: true });
-    await expect(close).toHaveCount(0);
-    expect(new URL(page.url()).hash).toBe("");
-  });
+  }
 
   test("does not lose focus when the menu button it came from is hidden sideways", async ({
     page,

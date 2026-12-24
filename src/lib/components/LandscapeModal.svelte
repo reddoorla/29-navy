@@ -42,6 +42,8 @@
   // it, so `trapFocus` does not move focus in a second time.
   const focusClose = () => closeEl?.focus({ preventScroll: true });
 
+  const holdLayer = (_: Element) => ({ duration: 400 });
+
   onMount(() => {
     dismissed = wasDismissed();
     // `pointer: coarse` avoids the false positives on touchscreen laptops that
@@ -66,9 +68,12 @@
 </script>
 
 {#if showLandscapeModal}
-  <!-- Svelte makes the dialog inert while it fades, so a second tap on the X
-       would land on the page's own links; this layer takes it until then. -->
+  <!-- A second tap on the X would land on the page's own links: Svelte makes
+       the dialog inert while it fades, and reduced motion has no fade. This
+       layer takes it; the empty span keeps the layer up for 400ms either way
+       (on the layer itself, the transition would make that inert too). -->
   <div class="fixed inset-0 z-50">
+    <span out:holdLayer></span>
     <div
       transition:fade
       onintrostart={focusClose}
