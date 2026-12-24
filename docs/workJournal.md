@@ -3194,3 +3194,27 @@ Landed on `staging`. Production gets it at the operator's next staging → main 
 ## 2026-12-19 — The privacy page's Turnstile clause keeps its space ("your message and is used", not "messageand")
 
 Ported from reddoorla/reddoor-starter#263. Svelte 5 trims whitespace at a block's edge, so the line break between `{#if s.turnstile}` and "and" vanished, and with Turnstile on a visitor read "goes to Reddoor with your messageand is used to confirm the form came from a real browser". "message" now sits inside both branches, so the space is inside a text node; the lawyer's wording is otherwise unchanged. The starter's test came with it: it asserts the full phrase with Turnstile on and off, and it fails on the old page (1 of 15 or 16).
+
+## 2026-12-22 — The sitemap lists /privacy (#141)
+
+`https://29navy.com/sitemap.xml` listed one URL, `/`. `/privacy` has been live and indexable since the 12-10 promotion (final policy, own title, description and canonical), but the sitemap builds its entries from Prismic `page` documents, and `/privacy` is a route in the filesystem that no Prismic query can find. Found again by the 12-22 Reddoor-wide review (slice F07); the issue is #141, open since 12-10.
+
+The route now adds `PRIVACY_PATH` after the Prismic pages unless `PRIVACY_POLICY_DRAFT` is true, the same switch the page's own `noindex` used while the policy was a draft. The entry carries no `<lastmod>`: the page has no publication date, and "now" would claim a change on every fetch. This is julia-johnson's `staticRoutes` approach, cut down to the one route this site has. Nothing is listed on a Netlify host or an unwired placeholder, as before.
+
+Two mutations, both caught: listing the page regardless of the draft switch turned "keeps the privacy page out while its policy is a DRAFT" red (1 of 6), and always printing `<lastmod>` turned "lists the privacy page, without a lastmod" red (1 of 6).
+
+The same gap is in the starter's sitemap route, so every site that took the privacy page from it has it unless it fixed it locally; that is in the review's findings, not in this PR. Nothing a visitor sees changes. Production gets it at the operator's next staging → main promotion.
+
+## 2026-12-24 — The "Please Switch to Portrait Mode" dialog can be closed (#161)
+
+A phone held sideways got a full-screen black dialog with no button, no Escape and no focus: on production at 844×390 it covered 844×390 with 0 controls in it, and Escape and a tap did nothing. The operator's answer (12-23, Q54 of the Reddoor-wide review, finding F07-14) was to make it dismissible, not to remove it. Its words and look are unchanged. It now has the mobile menu's own X (44×44, white, top right, named "Close"), Escape closes it, and a dismissal lasts the visit: a flag in the component for the next turn of the phone, and `sessionStorage` for the next full page load. With storage blocked it still closes, and holds until the next full load.
+
+Giving this dialog a focus trap exposed a fault in `trapFocus`: two active traps answer the same `focusin` and pull focus back and forth without end. Opening the menu and then turning the phone is exactly that case. Only the newest trap now acts, and one Escape closes one overlay, so the menu is still open underneath.
+
+Belief corrected on contact: sending focus to `<main>` after a close looked harmless and passed every unit test. In a real browser it scrolled the page from 0 to 124, putting the top of `<main>` under the viewport's edge and the nav out of sight. `trapFocus` now restores focus with `preventScroll`, which is what a native `<dialog>` does.
+
+Review round 1 (three Opus lenses) found two more of the same kind, both invisible to the unit tests. Focusing `<main>` drew the browser's focus ring around the whole page, a line down each screen edge, so `<main>` now has no outline. And a visitor who had opened and closed the menu before turning the phone lost focus altogether: focus went back to the menu button, which is hidden at 768px and wider. A hidden or missing control now falls through to `<main>`. The round also caught the dialog reviving without focus when the phone turns back during its 400ms fade.
+
+Round 2 found two more, both in the 400ms fade. Svelte makes a fading element `inert`, which lets taps through while it is still visible: a double tap on the X opened the "Contact" link behind it, and at 932×430 it left the site for the "Apply Now" page. A plain layer around the dialog now takes those taps for 400ms. Round 3 found the first version of that layer lived only as long as the fade, so it did nothing for a visitor with reduced motion on, who has no fade; it now has its own hold. And turning the phone back mid-fade overwrote the remembered control with `<body>`. The first versions of both tests passed on the broken code (the unit test had no `<main>` to fall back to, and the double click landed before the fade began), so neither was evidence until rebuilt.
+
+ERP Industrials and Alamo Anatomy carry the same dialog and get the same change in their own PRs. The starter ships it too, and is not changed here.
