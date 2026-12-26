@@ -818,9 +818,6 @@
     top: 50%;
     right: 140px;
     transform: translate(0%, -50%);
-    pointer-events: none; /* not in the reference: on a phone this box is the
-                             full width and lay over both arrows, so a tap on
-                             one did nothing. It holds no link. */
   }
 
   /* ref css:2115-2124 — .text-block occurs exactly once in index.html, so these
@@ -1033,6 +1030,9 @@
       align-items: center;
       width: 100vw;
       right: auto;
+      pointer-events: none; /* not in the reference: at this width the box lay
+                               over both arrows, so a tap on one did nothing.
+                               It holds no link. */
     }
 
     /* ref css:3409-3411 */
