@@ -3218,3 +3218,9 @@ Review round 1 (three Opus lenses) found two more of the same kind, both invisib
 Round 2 found two more, both in the 400ms fade. Svelte makes a fading element `inert`, which lets taps through while it is still visible: a double tap on the X opened the "Contact" link behind it, and at 932×430 it left the site for the "Apply Now" page. A plain layer around the dialog now takes those taps for 400ms. Round 3 found the first version of that layer lived only as long as the fade, so it did nothing for a visitor with reduced motion on, who has no fade; it now has its own hold. And turning the phone back mid-fade overwrote the remembered control with `<body>`. The first versions of both tests passed on the broken code (the unit test had no `<main>` to fall back to, and the double click landed before the fade began), so neither was evidence until rebuilt.
 
 ERP Industrials and Alamo Anatomy carry the same dialog and get the same change in their own PRs. The starter ships it too, and is not changed here.
+
+## 2026-12-26 — A Search Console verification tag, so Google Indexed can be checked (`claude/search-console-tag`)
+
+29 Navy had no verified Search Console property. Since reddoorla/reddoor-maintenance#2453, a Maintenance report cannot be sent until Google confirms the home page is indexed, so the next yearly report would have been blocked. The operator created the `https://29navy.com/` property and supplied the tag, which now sits in `src/app.html`.
+
+It is in the template, not a layout, so it is in the first HTML of every page. Google re-checks it, so removing it loses the verification. It does nothing until it is live on `main` and the operator presses Verify. The reports account then needs adding to the property.
