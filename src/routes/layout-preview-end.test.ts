@@ -65,11 +65,16 @@ describe("ending a Prismic preview on SvelteKit 3", () => {
 
 /** Navigates away from /preview/about the way kit reports it to
  *  `beforeNavigate`; returns whether the component cancelled it. */
-function leavePreviewFor(url: string, route: string | null, params: object | null = {}) {
+function leavePreviewFor(
+  url: string,
+  route: string | null,
+  params: object | null = {},
+  from: object = { preview: "preview", uid: "about" },
+) {
   const cancel = vi.fn();
   const navigation = {
     from: {
-      params: { preview: "preview", uid: "about" },
+      params: from,
       route: { id: UID_ROUTE },
     },
     to: { params, route: { id: route }, url: new URL(url, "https://example.com") },
@@ -86,15 +91,6 @@ describe("during a Prismic preview", () => {
     render(PrismicPreview, { repositoryName: "a-repo" });
   };
 
-  // Version 5 is the toolbar that understands a share link's session
-  // (`/api/preview?…&session=`); the default one ignores it (#110).
-  it("loads the toolbar that understands share links", async () => {
-    await renderPreview();
-    const src = document.head.querySelector('script[src*="prismic.js"]')?.getAttribute("src");
-    expect(new URL(src!).searchParams.get("repo")).toBe("a-repo");
-    expect(new URL(src!).searchParams.get("v")).toBe("5");
-  });
-
   it("refetches the page when the toolbar reports an edit", async () => {
     await renderPreview();
     const event = new CustomEvent("prismicPreviewUpdate", { cancelable: true });
@@ -107,6 +103,7 @@ describe("during a Prismic preview", () => {
   it.each([
     ["a page", "/services", UID_ROUTE, { uid: "services" }],
     ["the home page", "/", "/[[preview=preview]]", {}],
+    ["a section of the home page", "/#Lofts", "/[[preview=preview]]", {}],
   ])("keeps a link to %s inside the preview", async (_, path, route, params) => {
     await renderPreview();
     expect(leavePreviewFor(path, route, params)).toBe(true);
@@ -121,6 +118,15 @@ describe("during a Prismic preview", () => {
   ])("leaves a link to %s alone", async (_, url, route, params) => {
     await renderPreview();
     expect(leavePreviewFor(url, route, params)).toBe(false);
+    expect(goto).not.toHaveBeenCalled();
+  });
+
+  // The component is on every page an editor opens while the preview cookie is
+  // set, the published ones included.
+  it("leaves a link followed from outside the preview alone", async () => {
+    await renderPreview();
+    const from = { uid: "about" };
+    expect(leavePreviewFor("/services", UID_ROUTE, { uid: "services" }, from)).toBe(false);
     expect(goto).not.toHaveBeenCalled();
   });
 

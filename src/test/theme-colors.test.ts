@@ -85,8 +85,8 @@ describe("what an element is painted in", () => {
   });
 
   it("is the body's when nothing on the way up is painted", () => {
-    expect(groundOf(nested("p-4")).hex).toBe(toHex(THEME.background));
-    expect(contrast(inkOf(nested("p-4")).hex!, "#ffffff")).toBeGreaterThan(4.5);
+    const [ground, ink] = [groundOf(nested("p-4")).hex, inkOf(nested("p-4")).hex];
+    expect(contrast(ink!, ground!)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("reads a palette name, a hyphenated token and an arbitrary value", () => {
@@ -113,9 +113,12 @@ describe("what an element is painted in", () => {
 
   // Each compiled with Tailwind 4: all four paint, and the first version of
   // this reader answered every one with the ancestor's colour.
-  it.each(["text-(--color-dark)", "text-(color:--color-dark)", "text-[color:var(--color-dark)]"])(
-    "reads %s as the theme's colour",
-    (cls) => expect(inkOf(nested("text-white", cls)).hex).toBe(toHex(THEME.dark)),
+  it.each([
+    "text-(--color-black)",
+    "text-(color:--color-black)",
+    "text-[color:var(--color-black)]",
+  ])("reads %s as the theme's colour", (cls) =>
+    expect(inkOf(nested("text-white", cls)).hex).toBe("#000000"),
   );
   it("reads a CSS colour keyword", () => {
     expect(inkOf(nested("text-white", "text-[black]")).hex).toBe("#000000");

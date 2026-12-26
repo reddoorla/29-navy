@@ -81,7 +81,8 @@ for (const viewport of VIEWPORTS) {
     });
 
     // #70: the logo's width attribute is the only thing that sizes it. Without
-    // it the file's own 776px is drawn, over most of the hero.
+    // it the logo fills the phone's slider edge to edge, and takes 0.54 of a
+    // desktop's. The limits leave a designer room to resize the mark.
     test(`the hero logo stays a mark on the photograph at ${size}`, async ({ page }) => {
       await page.goto("/", { waitUntil: "load" });
       await loadShownImages(page);
@@ -94,7 +95,9 @@ for (const viewport of VIEWPORTS) {
       await expect(logo).toBeVisible();
       const share = (await widthOf("._29-navy-logo-hero img")) / (await widthOf(".w-slider"));
       expect(share, "logo width as a share of the slider").toBeGreaterThan(0);
-      expect(share, "logo width as a share of the slider").toBeLessThan(0.5);
+      expect(share, "logo width as a share of the slider").toBeLessThan(
+        viewport.width < 768 ? 0.9 : 0.5,
+      );
     });
   });
 }

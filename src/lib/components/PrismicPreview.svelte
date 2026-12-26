@@ -20,7 +20,7 @@
     routePrefixName = routePrefix,
   }: Props = $props();
 
-  const toolbarSrc = $derived(getToolbarSrc(repositoryName, { version: 5 }));
+  const toolbarSrc = $derived(getToolbarSrc(repositoryName));
 
   let endingPreview = $state(false);
 
@@ -76,7 +76,8 @@
       }
 
       navigation.cancel();
-      goto(new URL(routePrefix + navigation.to.url.pathname, navigation.to.url.origin));
+      const { pathname, search, hash, origin } = navigation.to.url;
+      goto(new URL(routePrefix + pathname + search + hash, origin));
     }
   });
 </script>

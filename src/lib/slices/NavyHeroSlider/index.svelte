@@ -927,12 +927,12 @@
        <img> carries no width/height, so it needs no `height: auto`; ours now
        carries both, to reserve the box and stop the layout shift on div#Lofts.
        Those attributes are presentational hints for BOTH axes: `img { max-width:
-       100% }` (ref css:235) caps the width, and without this rule the height
+       100% }` (ref css:235) caps the width, and without a `height: auto` the height
        would stay at the full authored pixel height — a 2400×1350 photograph
        rendered 390×1350. (Tailwind's preflight also sets `img { height: auto }`,
        so deleting this rule alone changes nothing today; it keeps the box right
-       if that global ever goes. tests/smoke/rendered-images.spec.ts sees both lost.) With it the used height is width ÷ aspect ratio, which
-       is exactly what the bare <img> resolved to once it had loaded. This rule
+       if that global ever goes. tests/smoke/rendered-images.spec.ts sees both
+       lost.) With it the used height is width ÷ aspect ratio, which is exactly what the bare <img> resolved to once it had loaded. This rule
        moves nothing in the final box. (The srcset does, by under 0.3px: imgix
        rounds each rendition's height to a whole pixel. LEDGER has the table.) */
     .image-18 {

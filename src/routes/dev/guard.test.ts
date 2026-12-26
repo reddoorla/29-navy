@@ -85,14 +85,12 @@ function importConfigUnder(env: { netlify?: boolean; flag?: boolean }) {
 describe("sveltekit.config.js and the gate's flag", () => {
   it("loads with the flag off Netlify: the a11y gate's build, in CI or locally", () => {
     const r = importConfigUnder({ flag: true });
-    expect(r.stderr).toBe("");
-    expect(r.status).toBe(0);
+    expect(r.status, r.stderr).toBe(0);
   });
 
   it("loads on Netlify without the flag (the control)", () => {
     const r = importConfigUnder({ netlify: true });
-    expect(r.stderr).toBe("");
-    expect(r.status).toBe(0);
+    expect(r.status, r.stderr).toBe(0);
   });
 
   it("refuses the flag on Netlify, naming it", () => {

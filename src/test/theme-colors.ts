@@ -17,7 +17,7 @@ export type Paint = { label: string; hex: string | undefined };
 const read = (file: string) =>
   readFileSync(resolve(process.cwd(), file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
-export const appCss = read("src/app.css");
+const appCss = read("src/app.css");
 export const tailwindCss = read("node_modules/tailwindcss/theme.css");
 
 /** The `--color-*` declarations of a sheet's `@theme` blocks, over `base`. */
@@ -32,8 +32,6 @@ export function themeColors(css: string, base: Record<string, string> = {}) {
   return out;
 }
 
-/** The colours app.css itself declares. */
-export const APP_COLORS = themeColors(appCss);
 /** Every colour a utility can name: Tailwind's palette with app.css over it. */
 export const THEME = themeColors(appCss, themeColors(tailwindCss));
 
@@ -92,18 +90,6 @@ function resolved(value: string, seen: string[] = []): string | undefined {
   const token = /^var\(\s*--color-([\w-]+)\s*\)$/.exec(value.trim())?.[1];
   if (!token) return toHex(value);
   return seen.includes(token) ? undefined : resolved(THEME[token] ?? "", [...seen, token]);
-}
-
-/** A theme token's colour as #rrggbb. Throws on one it cannot measure. */
-export function hexOf(token: string): string {
-  const hex = resolved(THEME[token] ?? "");
-  if (!hex) {
-    throw new Error(
-      `--color-${token} is "${THEME[token]}", which this guard cannot measure. ` +
-        `Use hex, or oklch() with a number for every component.`,
-    );
-  }
-  return hex;
 }
 
 /** What `bg-[…]`, `text-[…]` and `border-[…]` take that is not a colour. */
