@@ -75,7 +75,7 @@ Opt-in patterns that need an extra dependency live in [`docs/recipes/`](recipes/
 
 ## SEO routes
 
-`robots.txt` and `sitemap.xml` are prerendered server routes (not static files) so both can emit absolute URLs on the deploy origin — Netlify's `URL` build env feeds `kit.prerender.origin` in `svelte.config.js`.
+`robots.txt` and `sitemap.xml` are server routes, answered per request and never prerendered, so each emits absolute URLs on the host that asked and the `netlify.app` mirror can differ from the real domain. Prerendered pages take their canonical origin from Netlify's `URL` build env, through `productionOrigin` in `sveltekit.config.js`.
 
 ## Getting Started
 
@@ -116,7 +116,7 @@ Netlify/Prismic prompts. To stand one up by hand instead:
 | `pnpm format`        | Auto-format with Prettier                                                                           |
 | `pnpm test:unit`     | Run unit tests with Vitest                                                                          |
 | `pnpm test:smoke`    | Run the `@smoke` Playwright tier, the one CI gates on                                               |
-| `pnpm test:nightly`  | Run the timing specs `nightly.yml` runs                                                             |
+| `pnpm test:nightly`  | Run the timing and image specs `nightly.yml` runs                                                   |
 | `pnpm test:scaffold` | Run every Playwright spec not tagged `@smoke`                                                       |
 | `pnpm test:e2e`      | Run every Playwright spec                                                                           |
 | `pnpm test:a11y`     | Run the axe audit CI gates on (`reddoor-maint`)                                                     |
@@ -141,5 +141,5 @@ src/
 └── app.css              # Global styles (Tailwind)
 customtypes/             # Prismic custom type definitions
 docs/recipes/            # Opt-in patterns needing extra dependencies
-static/                  # Static assets (favicon; robots.txt is a prerendered route)
+static/                  # Static assets (favicon; robots.txt is a server route)
 ```

@@ -3149,6 +3149,8 @@ Review round 2 (Opus, three lenses, the six PRs at once) found minors and nits o
 
 ## 2026-11-21 — Unsplash photos are allowed by the CSP and sized like Prismic's (#124, `claude/unsplash-img-src` into `staging`)
 
+> Superseded in part by 2026-12-26 — Thirteen test and housekeeping issues, and two claims that were wrong.
+
 Every Prismic image field has an Unsplash tab, and a photo picked there is served from `images.unsplash.com`, not `images.prismic.io`. This site's `img-src` did not allow that host, so the first photo an editor picked from that tab would have rendered as its alt text alone: no warning in Prismic, `naturalWidth` 0 in the browser. Beachfront shipped exactly that on 11-20 (an article hero showed only its alt text), and the fleet audit that followed (reddoor-workspace `audits/2026-11-20-unsplash-csp-fleet-gap/report.md`) found five sites with the same gap, this one among them. Nothing here was broken yet; the live 29navy.com homepage carried no Unsplash URL when I re-read its `img-src` at 10:08am PT.
 
 The change is reddoorla/beachfront-dentistry#152 ported: the host in `sveltekit.config.js`'s `img-src`, a kit-config test that reads the options kit actually receives, and `imgix()`/`srcset()` widened from Prismic-only to Prismic or Unsplash, because a picked Unsplash URL carries no width and serves the full original. Unsplash is imgix-backed, so the same `w`/`auto` params apply; Beachfront's hero went from 1,545,274 B to 565,435 B. `isPrismicImageUrl` is unchanged, so an Unsplash og:image still goes out as stored.
@@ -3224,3 +3226,21 @@ ERP Industrials and Alamo Anatomy carry the same dialog and get the same change 
 29 Navy had no verified Search Console property. Since reddoorla/reddoor-maintenance#2453, a Maintenance report cannot be sent until Google confirms the home page is indexed, so the next yearly report would have been blocked. The operator created the `https://29navy.com/` property and supplied the tag, which now sits in `src/app.html`.
 
 It is in the template, not a layout, so it is in the first HTML of every page. Google re-checks it, so removing it loses the verification. It does nothing until it is live on `main` and the operator presses Verify. The reports account then needs adding to the property.
+
+## 2026-12-26 — Thirteen test and housekeeping issues, and two claims that were wrong (`claude/issue-cleanup-tests`)
+
+The operator asked for the open issues to be fixed before the fleet moves on. This entry covers the ones no visitor sees: #65, #66, #68, #69, #70, #83, #84, #85, #86, #142, #146 and #160, and most of #110. Most are guards the October test cut removed because they pinned source text, now rebuilt as behaviour. Five came over from reddoor-starter (the `/dev` guard, the CTA contrast helper, the slice simulator handshake, the preview tests and the preview component they test) rather than being written again.
+
+**The aerial's `height: auto` was never the only guard.** #66 says deleting it draws a 2400×1350 photograph 390×1350, and the component comment said the same. Deleting it changes nothing: Tailwind's preflight sets `img { height: auto }` too. With both gone the aerial is drawn at 0.243 of its own ratio and the new test goes red, so the test guards the defect, but not the one line the issue names. The comment now says so. The rule stays, because it is what holds if the global ever goes.
+
+**Two tiers were the worker's pick, not the operator's.** The two new rendered-image checks (#66, #70) run nightly: `@smoke` rules out rendered boxes, and both wait on images from the live CMS. A missing Location photograph now skips its three nightly tests instead of failing them (#69), the same as the gate's own version of that test: an editor clearing a field is not a defect, and a nightly that cries over content is one people stop reading.
+
+**The preview component was behind, not only untested (#85).** While an editor was in a preview, a link to another site did nothing, and one to `/privacy` went to `/preview/privacy`, a 404. The starter had fixed both, so the component came with its tests. Review found one more, in the starter's copy and the package's own too: a followed link lost its `#section`, and all four on-page nav links here are sections. No visitor is affected: the component loads only with a preview cookie.
+
+**Unsplash was never held to JPEG (#125).** The issue, and the 11-21 entry above that filed it, say `fm=jpg` beats `auto=format`. The fix was written and mutation-tested, and a reviewer then asked Unsplash. With `fm=jpg` and `auto=format` together it sends AVIF (564,916 bytes, the same as without `fm`) or WebP (783,212), whichever the browser accepts; `fm` is only the fallback. The mutation proved the string changed, not that anything was wrong with it. The change is out and #125 is closed as not a defect.
+
+**Prismic's version 5 toolbar was tried and taken back out (#110's nit).** Its script ends any preview that has no `io.prismic.previewSession` cookie, and that cookie is set only when the preview link carries `session=`. Whether every link does needs one real preview opened by an editor, so #110 stays open for that.
+
+**A skip that hid the defect (#69).** The first version skipped the hero tests when the first slide had no photograph, and read that from the same painted style the tests check. A reviewer made the server drop the photograph and the whole spec went quiet. It now skips only when nothing is preloaded either, because the component preloads exactly when the slide has a photograph.
+
+**Found and left alone:** on a cold Vite cache, "the browser fetches every later slide only after `load`" fails its first attempt, because the dev server finds a dependency to bundle and reloads the page. The unchanged staging spec does the same (3 of 3 cold runs), and CI's one retry hides it, so every green nightly may be a flaky one.

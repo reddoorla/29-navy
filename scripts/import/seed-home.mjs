@@ -412,8 +412,7 @@ async function main() {
     console.log(`  ${r.uid}: ${r.got} slice(s) live`);
 
   console.log(`\n✔ live — ${plan.length} document(s) verified on the published ref.`);
-  console.log(`Next: delete the AWAITING_SEED allowlist in svelte.config.js and re-run`);
-  console.log(`\`pnpm verify\` — the four section ids now exist on /.\n`);
+  console.log(`Next: re-run \`pnpm verify\` — the four section ids now exist on /.\n`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href)
