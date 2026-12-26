@@ -3245,7 +3245,7 @@ The operator asked for the open issues to be fixed before the fleet moves on. Th
 
 **Found and left alone:** on a cold Vite cache, "the browser fetches every later slide only after `load`" fails its first attempt, because the dev server finds a dependency to bundle and reloads the page. The unchanged staging spec does the same (3 of 3 cold runs), and CI's one retry hides it, so every green nightly may be a flaky one.
 
-## 2026-12-26 — Popups that could not be closed, lost focus, and a pause button (`claude/issue-cleanup-popups`)
+## 2026-12-26 — Popups that could not be closed, lost focus, and a pause button (`claude/issue-cleanup-visitors`)
 
 Closes #54, #62, #63, #64, #67, #162 and #163, and takes the file-size half of #53. The three that differ from the reference are in `matching/LEDGER.md`, "Four departures".
 
