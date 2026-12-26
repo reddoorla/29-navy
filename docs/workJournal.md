@@ -3224,3 +3224,15 @@ ERP Industrials and Alamo Anatomy carry the same dialog and get the same change 
 29 Navy had no verified Search Console property. Since reddoorla/reddoor-maintenance#2453, a Maintenance report cannot be sent until Google confirms the home page is indexed, so the next yearly report would have been blocked. The operator created the `https://29navy.com/` property and supplied the tag, which now sits in `src/app.html`.
 
 It is in the template, not a layout, so it is in the first HTML of every page. Google re-checks it, so removing it loses the verification. It does nothing until it is live on `main` and the operator presses Verify. The reports account then needs adding to the property.
+
+## 2026-12-26 — Fourteen test and housekeeping issues, and three claims that were wrong (`claude/issue-cleanup-tests`)
+
+The operator asked for the open issues to be fixed before the fleet moves on. This entry covers the ones no visitor sees: #65, #66, #68, #69, #70, #83, #84, #85, #86, #110, #125, #142, #146 and #160. Most are guards the October test cut removed because they pinned source text, now rebuilt as behaviour. Five came over from reddoor-starter (the `/dev` guard, the CTA contrast helper, the slice simulator handshake, the preview tests and the preview component they test) rather than being written again.
+
+**The aerial's `height: auto` was never the only guard.** #66 says deleting it draws a 2400×1350 photograph 390×1350, and the component comment said the same. Deleting it changes nothing: Tailwind's preflight sets `img { height: auto }` too. With both gone the aerial is drawn at 0.243 of its own ratio and the new test goes red, so the test guards the defect, but not the one line the issue names. The comment now says so. The rule stays, because it is what holds if the global ever goes.
+
+**Two tiers were the worker's pick, not the operator's.** The two new rendered-image checks (#66, #70) run nightly: `@smoke` rules out rendered boxes, and both wait on images from the live CMS. A missing Location photograph now skips its three nightly tests instead of failing them (#69), the same as the gate's own version of that test: an editor clearing a field is not a defect, and a nightly that cries over content is one people stop reading.
+
+**The preview component was behind, not only untested (#85).** While an editor was in a preview, a link to another site did nothing, and one to `/privacy` went to `/preview/privacy`, a 404. The starter had fixed both, so the component came with its tests. It also loads version 5 of Prismic's toolbar, as the package's own component does (#110). Neither reaches a visitor: the toolbar loads only with a preview cookie.
+
+**Found and left alone:** on a cold Vite cache, "the browser fetches every later slide only after `load`" fails its first attempt, because the dev server finds a dependency to bundle and reloads the page. The unchanged staging spec does the same (3 of 3 cold runs), and CI's one retry hides it, so every green nightly may be a flaky one.

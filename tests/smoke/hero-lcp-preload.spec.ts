@@ -33,6 +33,17 @@ const decodeHtml = (s: string) =>
     .replace(/&gt;/g, ">")
     .replace(/&amp;/g, "&");
 
+// The inline `style` of every hero slide, in order, whatever order Svelte writes
+// the attributes in. A slide with no inline style is an empty string.
+const slideStyles = (html: string) =>
+  [...html.matchAll(/<div\b[^>]*>/g)]
+    .map(([tag]) => tag)
+    .filter((tag) => /\sclass="(?:[^"]*\s)?w-slide(?:\s[^"]*)?"/.test(tag))
+    .map((tag) => decodeHtml(/\sstyle="([^"]*)"/.exec(tag)?.[1] ?? ""));
+
+const paintedUrl = (style: string | undefined) =>
+  /background-image:\s*url\("([^"]+)"\)/.exec(style ?? "")?.[1];
+
 test.describe("hero LCP preload (#48)", () => {
   test.skip(isPlaceholderRepo, "no CMS content: nothing authored to preload");
 
@@ -44,6 +55,12 @@ test.describe("hero LCP preload (#48)", () => {
     const response = await request.get("/");
     expect(response.status()).toBe(200);
     const html = await response.text();
+    const styles = slideStyles(html);
+    expect(styles.length, "hero slides in the server's HTML").toBeGreaterThan(0);
+    const painted = paintedUrl(styles[0]);
+    // An editor may leave the first slide without a photograph; it then paints
+    // the stylesheet's default and there is no authored URL to preload (#69).
+    test.skip(!painted, "the first slide has no authored photograph");
     const head = html.slice(0, html.indexOf("</head>"));
 
     const imagePreloads = (head.match(/<link\b[^>]*>/g) ?? []).filter(
@@ -58,18 +75,15 @@ test.describe("hero LCP preload (#48)", () => {
     expect(tag).not.toMatch(/\bimagesrcset=/);
 
     const href = decodeHtml(/\bhref="([^"]*)"/.exec(tag)![1]!);
-    const firstSlideStyle = /<div class="[^"]*\bw-slide\b[^"]*" style="([^"]*)"/.exec(html);
-    expect(firstSlideStyle, "first .w-slide with an inline style").not.toBeNull();
-    const painted = /background-image:\s*url\("([^"]+)"\)/.exec(
-      decodeHtml(firstSlideStyle![1]!),
-    )?.[1];
-    expect(painted, "first slide's background-image URL").toBeTruthy();
     expect(href).toBe(painted);
   });
 
   test("the browser fetches that photograph once, and the preload is what fetched it", async ({
     page,
+    request,
   }) => {
+    const styles = slideStyles(await (await request.get("/")).text());
+    test.skip(!paintedUrl(styles[0]), "the first slide has no authored photograph");
     await page.goto("/", { waitUntil: "load" });
     const painted = await page
       .locator(".w-slider-mask .w-slide")
@@ -103,26 +117,27 @@ test.describe("hero LCP preload (#48)", () => {
 test.describe("the first burst is the first slide (#48)", () => {
   test.skip(isPlaceholderRepo, "no CMS content: the slides are the stylesheet defaults");
 
-  const slideStyles = (html: string) =>
-    [...html.matchAll(/<div class="[^"]*\bw-slide\b[^"]*" style="([^"]*)"/g)].map((m) =>
-      decodeHtml(m[1]!),
-    );
-
-  test("the server's HTML paints the first slide and tells the other five `none`", async ({
+  // The editor decides how many slides there are; what these two hold is that
+  // only the first is in the first burst. One slide has no later ones to hold back.
+  test("the server's HTML paints the first slide and tells every later one `none`", async ({
     request,
   }) => {
     const html = await (await request.get("/")).text();
     const styles = slideStyles(html);
-    expect(styles).toHaveLength(6);
-    expect(styles[0]).toMatch(/background-image:\s*url\("/);
+    test.skip(styles.length < 2, "a single slide: nothing is held back");
+    expect(styles[0]).not.toContain("background-image: none");
     // `none`, not merely absent: each slide class has a default photograph in
     // the stylesheet, and an absent declaration falls through to it.
     for (const style of styles.slice(1)) expect(style).toContain("background-image: none");
   });
 
-  test("the browser fetches slides 2–6 only after `load`, and never the stylesheet defaults", async ({
+  test("the browser fetches every later slide only after `load`, and never the stylesheet defaults", async ({
     page,
+    request,
   }) => {
+    const styles = slideStyles(await (await request.get("/")).text());
+    test.skip(styles.length < 2, "a single slide: nothing is held back");
+    test.skip(!paintedUrl(styles[0]), "the first slide has no authored photograph");
     const seen: { url: string; at: number }[] = [];
     page.on("request", (r) => {
       if (r.resourceType() === "image") seen.push({ url: r.url(), at: Date.now() });
@@ -139,15 +154,17 @@ test.describe("the first burst is the first slide (#48)", () => {
             (el) => /url\("([^"]+)"\)/.exec(getComputedStyle(el).backgroundImage)?.[1] ?? null,
           ),
         );
-    // Positive evidence that the release happens in a real browser: all six end
-    // up painted. Without this, "nothing was fetched early" would also be
+    // Positive evidence that the release happens in a real browser: every slide
+    // ends up painted. Without this, "nothing was fetched early" would also be
     // satisfied by a slider that never paints them at all.
     await expect
       .poll(async () => (await painted()).filter(Boolean).length, { timeout: 10_000 })
-      .toBe(6);
+      .toBe(styles.length);
 
     expect(loadedAt, "the load event was observed").toBeGreaterThan(0);
-    for (const url of (await painted()).slice(1)) {
+    const [first, ...later] = await painted();
+    // A later slide may reuse the first one's photograph, which loads early.
+    for (const url of later.filter((u) => u !== first)) {
       const hits = seen.filter((s) => s.url === url);
       expect(hits.length, `requests for ${url}`).toBeGreaterThan(0);
       expect(hits[0]!.at, `${url} requested before load`).toBeGreaterThanOrEqual(loadedAt);
@@ -240,7 +257,7 @@ test.describe("a phone never downloads the desktop band's photograph (#48)", () 
 
   test("the server's HTML carries the photograph as a custom property", async ({ request }) => {
     const { style, url } = bandPhoto(await (await request.get("/")).text());
-    expect(url, "an authored photograph on --band-photo").toBeTruthy();
+    test.skip(!url, "no authored Location photograph");
     expect(style).not.toContain("background-image");
   });
 
@@ -249,7 +266,7 @@ test.describe("a phone never downloads the desktop band's photograph (#48)", () 
     request,
   }) => {
     const { url } = bandPhoto(await (await request.get("/")).text());
-    expect(url, "an authored photograph on --band-photo").toBeTruthy();
+    test.skip(!url, "no authored Location photograph");
 
     // The defect is a race against the stylesheet, and THIS HARNESS CANNOT LOSE
     // IT: `vite dev` inlines the page's CSS into the document, so `display: none`
@@ -284,7 +301,7 @@ test.describe("a phone never downloads the desktop band's photograph (#48)", () 
 
   test("the desktop band still paints it, fetched by the stylesheet", async ({ page, request }) => {
     const { url } = bandPhoto(await (await request.get("/")).text());
-    expect(url, "an authored photograph on --band-photo").toBeTruthy();
+    test.skip(!url, "no authored Location photograph");
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/", { waitUntil: "load" });

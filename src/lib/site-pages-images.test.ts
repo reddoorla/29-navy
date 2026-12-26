@@ -51,6 +51,21 @@ describe("the images site-pages.js publishes", () => {
     expect(conflicted.map(([url, alts]) => `${url}: ${[...alts].join(" | ")}`)).toEqual([]);
   });
 
+  it("puts each floor's own plan behind its button", () => {
+    // Two plans end in the same name, `floorplan-level-1_label.png`. The one on
+    // the 2nd floor prints units 21-28: its name is a stale export, and
+    // "correcting" it swaps the floors. Every plan is the same size, so nothing
+    // but a visitor's click would show it (#65). Matched by label, not position.
+    const floors = documents((url: string) => ({ url })).flatMap((d) =>
+      (d.data.slices as Array<{ slice_type: string; primary: Record<string, unknown> }>)
+        .filter((s) => s.slice_type === "navy_floor_plans")
+        .flatMap((s) => s.primary.floors as Array<{ label: string; floorplan: { url: string } }>),
+    );
+    const planOf = (label: string) => floors.find((f) => f.label === label)?.floorplan.url;
+    expect(planOf("1st Floor")).toContain("68a8ab2e8c93e2fcae3bc02d_");
+    expect(planOf("2nd Floor")).toContain("68a8a9f0547387a3619409d7_");
+  });
+
   it("names a file that is actually on disk for every image", () => {
     // The seed uploads these files. A URL with no file behind it fails halfway
     // through a migration, after assets are already in the media library —

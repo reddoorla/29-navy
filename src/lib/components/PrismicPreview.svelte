@@ -1,4 +1,9 @@
 <script lang="ts">
+  // A copy of `@prismicio/svelte/kit`'s PrismicPreview, kept because upstream
+  // (3.3.0) still prefixes every link followed during a preview: an external
+  // one then does nothing (reddoor-starter#190), and one to a static route such as /privacy
+  // becomes /preview/privacy, a 404 (reddoor-starter#191). Switch back once it
+  // does not (reddoor-starter#228).
   import { beforeNavigate, goto, refreshAll } from "$app/navigation";
   import { getToolbarSrc } from "@prismicio/client";
   import { onMount } from "svelte";
@@ -15,7 +20,7 @@
     routePrefixName = routePrefix,
   }: Props = $props();
 
-  const toolbarSrc = $derived(getToolbarSrc(repositoryName));
+  const toolbarSrc = $derived(getToolbarSrc(repositoryName, { version: 5 }));
 
   let endingPreview = $state(false);
 
@@ -43,7 +48,10 @@
             ),
             window.location.origin,
           ),
-          { refreshAll: true, reset: false },
+          // `reset: false` keeps the editor's scroll position, but Back to an
+          // entry left that way does not restore its own. `replace` leaves no
+          // such entry: the ended preview's page is not one to go back to.
+          { refreshAll: true, reset: false, replace: true },
         );
       },
       { signal: controller.signal },
@@ -57,7 +65,10 @@
     if (
       navigation.to &&
       fromParams[routePrefixName] === routePrefix &&
-      !(routePrefixName in (navigation.to.params || {}))
+      !(routePrefixName in (navigation.to.params || {})) &&
+      // Only a route that declares the preview param has a preview to go to.
+      // An external or `data-sveltekit-reload` link has no route here.
+      navigation.to.route.id?.includes(`[[${routePrefixName}`)
     ) {
       if (endingPreview) {
         endingPreview = false;

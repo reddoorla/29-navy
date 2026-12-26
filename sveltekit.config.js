@@ -25,10 +25,11 @@ if (process.env.VITE_REDDOOR_GATE_FIXTURES && process.env.NETLIFY) {
 // prerendered pages bake it into canonical and og:url. Kit 2 took it as
 // `prerender.origin`. Kit 3 removed that for `paths.origin`, which also
 // becomes the ONLY origin the CSRF check accepts a form POST from (kit 2
-// compared with the request's own host). Set, the contact form answered 403 on
+// compared with the request's own host). This site has no form today (#32
+// removed it), but set, the origin would make the first one added answer 403 on
 // a Netlify domain alias, and on a custom domain attached after the last build
-// until the next deploy (measured on a built server, reddoor-starter#187). So
-// it is not set: kit keeps its "http://sveltekit-prerender" placeholder and the
+// until the next deploy (measured on the starter's contact form,
+// reddoor-starter#187). So it is not set: kit keeps its "http://sveltekit-prerender" placeholder and the
 // per-host CSRF check, and vite.config.ts hands this origin to $lib/seo, which
 // puts it in place of the placeholder. Local builds set no URL and keep the
 // placeholder, which only shows up in build/ output, never in dev.

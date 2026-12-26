@@ -73,6 +73,17 @@ describe("GET /sitemap.xml", () => {
     expect(locsIn(xml)).toEqual(["https://29navy.com/", "https://29navy.com/terms"]);
   });
 
+  it("does not list a Prismic page the /privacy route hides, whatever the DRAFT switch says", async () => {
+    mocks.getAllByType.mockResolvedValue([
+      { uid: "home", last_publication_date: "2026-09-12T17:49:00.000Z" },
+      { uid: "privacy", last_publication_date: "2026-09-12T17:49:00.000Z" },
+    ]);
+    const listed = async () => locsIn(await (await get("https://29navy.com")).text());
+    expect(await listed()).toEqual(["https://29navy.com/", "https://29navy.com/privacy"]);
+    mocks.privacyDraft = true;
+    expect(await listed()).toEqual(["https://29navy.com/"]);
+  });
+
   it("serves application/xml", async () => {
     const response = await get("https://29navy.com");
     expect(response.headers.get("Content-Type")).toBe("application/xml");

@@ -41,11 +41,11 @@ paid that freeze cost. The suite is tiered by what a red _means_, on the model
 of roalson-interests#256 and reddoor-starter#180. The matching harness under
 `matching/` is a separate instrument and is not part of any tier below.
 
-| Tier                | Command                                     | Runs                                    | Holds                                                                                                                                       |
-| ------------------- | ------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Gate** (contract) | `pnpm test` (vitest + Playwright `@smoke`)  | every PR, inside the required `ci / ci` | what a client would call a bug: links and their targets, the form, keyboard and focus, no-JS, accessible names, AA contrast, data, SEO, CSP |
-| **Nightly**         | `pnpm test:nightly`                         | `nightly.yml`, never blocks a merge     | the hero LCP/preload performance spec, which reads the live CMS; real behaviour, but it races a clock and the content                       |
-| **Scaffold**        | `pnpm test:scaffold` (`pnpm test:e2e`: all) | on demand, while building               | comp geometry, pixel and computed-style pins, the numbers a slice was built to                                                              |
+| Tier                | Command                                     | Runs                                    | Holds                                                                                                                                           |
+| ------------------- | ------------------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gate** (contract) | `pnpm test` (vitest + Playwright `@smoke`)  | every PR, inside the required `ci / ci` | what a client would call a bug: links and their targets, the form, keyboard and focus, no-JS, accessible names, AA contrast, data, SEO, CSP     |
+| **Nightly**         | `pnpm test:nightly`                         | `nightly.yml`, never blocks a merge     | the hero LCP/preload performance spec and the rendered-image spec; real behaviour, but they read the live CMS, and race a clock or measure size |
+| **Scaffold**        | `pnpm test:scaffold` (`pnpm test:e2e`: all) | on demand, while building               | comp geometry, pixel and computed-style pins, the numbers a slice was built to                                                                  |
 
 - **A human's design change wins.** When a size, spacing, colour that still
   passes AA, duration, border, or an added button or link turns a test red,

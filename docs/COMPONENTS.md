@@ -41,7 +41,7 @@ source. It is the fastest way to recognise what a thing does.
 | [`Modal.svelte`](../src/lib/components/Modal.svelte) | `open`, `onclose`, `children` | 4 |  |
 | [`Nav.svelte`](../src/lib/components/Nav.svelte) | `navLinks`, `items`, `logo` | 14 | Optional per-route override of the `$lib/site-config.json` nav (no route in the bare template supplies this) |
 | [`PreNavTransition.svelte`](../src/lib/components/PreNavTransition.svelte) | `duration`, `holdDuration` | 10 | ms the overlay fades in before the deferred navigation is issued |
-| [`PrismicPreview.svelte`](../src/lib/components/PrismicPreview.svelte) | — | — |  |
+| [`PrismicPreview.svelte`](../src/lib/components/PrismicPreview.svelte) | — | — | A copy of `@prismicio/svelte/kit`'s PrismicPreview, kept because upstream (3.3.0) still prefixes every link followed during a preview: an external one then does nothing (reddoor-starter#190), and one to a static route such as /privacy becomes /preview/privacy, a 404 (reddoor-starter#191) |
 | [`RichTextBody.svelte`](../src/lib/components/RichTextBody.svelte) | `field` | 4 |  |
 | [`RichTextHeading.svelte`](../src/lib/components/RichTextHeading.svelte) | `node`, `children` | — |  |
 | [`ScaleTextToContainer.svelte`](../src/lib/components/ScaleTextToContainer.svelte) | `children` | — |  |
@@ -69,11 +69,11 @@ source. It is the fastest way to recognise what a thing does.
 | [`afterLoadIdle.ts`](../src/lib/utils/afterLoadIdle.ts) | `afterLoadIdle` | 5 | Run `callback` once the page has finished loading AND the main thread has gone quiet |
 | [`countup.ts`](../src/lib/utils/countup.ts) | `formatCount` | 6 |  |
 | [`createUniqueId.ts`](../src/lib/utils/createUniqueId.ts) | `createUniqueId` | 2 |  |
-| [`image.ts`](../src/lib/utils/image.ts) | `DEFAULT_IMAGE_WIDTHS`, `isPrismicImageUrl`, `isResizableImageUrl`, `imgix`, `srcset` | 20 | Helpers for serving responsively-sized Prismic and Unsplash (imgix) images |
+| [`image.ts`](../src/lib/utils/image.ts) | `DEFAULT_IMAGE_WIDTHS`, `isPrismicImageUrl`, `isResizableImageUrl`, `imgix`, `srcset` | 21 | Helpers for serving responsively-sized Prismic and Unsplash (imgix) images |
 | [`instantNavScroll.ts`](../src/lib/utils/instantNavScroll.ts) | `disableSmoothScroll`, `restoreSmoothScroll` | 5 |  |
 | [`preNavIntercept.ts`](../src/lib/utils/preNavIntercept.ts) | `shouldIntercept` | 11 |  |
 | [`preloadHidden.ts`](../src/lib/utils/preloadHidden.ts) | `preloadHidden` | 7 | Warm the browser cache for images that are IN the DOM but not visible, so revealing them does not show a blank box first |
 | [`richTextHeadings.ts`](../src/lib/utils/richTextHeadings.ts) | `RT_HEADING_CTX`, `defaultLevel`, `buildHeadingLevelMap` | 9 | Editors author arbitrary heading levels inside Prismic rich-text bodies (heading1–6 are all enabled in the slice models) |
 | [`vimeo.ts`](../src/lib/utils/vimeo.ts) | `checkVimeoVideo` | 5 | True when the Vimeo video exists and is embeddable (oEmbed responds 200) |
 
-55 modules, 361 tests behind them.
+55 modules, 362 tests behind them.

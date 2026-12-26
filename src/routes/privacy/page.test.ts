@@ -52,7 +52,7 @@ describe("the privacy page", () => {
     expect(container.querySelector('a[href^="mailto:"]')).toBeNull();
   });
 
-  it("is marked DRAFT while legal review is outstanding", () => {
+  it("shows the DRAFT banner when the draft prop is set", () => {
     const { getByTestId } = page();
     expect(getByTestId("privacy-draft").textContent).toMatch(/DRAFT/);
   });

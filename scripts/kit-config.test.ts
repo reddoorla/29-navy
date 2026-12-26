@@ -62,6 +62,27 @@ describe("the SvelteKit config reaches the sveltekit() plugin", () => {
     expect(csp.directives["report-uri"]).toEqual(["/api/csp-report"]);
   });
 
+  // reddoor-maintenance's ANALYTICS_CSP, host for host. Without the beacon hosts
+  // the tag loads and no visit is ever recorded, with nothing on the page to
+  // show it (#83).
+  it("lets the GA4 tag send its beacons (connect-src and img-src)", async () => {
+    const options = await kitOptions();
+    const csp = options.csp as { directives: Record<string, string[]> };
+    expect(csp.directives["connect-src"]).toEqual(
+      expect.arrayContaining([
+        "https://www.googletagmanager.com",
+        "https://*.google-analytics.com",
+        "https://*.google.com",
+      ]),
+    );
+    expect(csp.directives["img-src"]).toEqual(
+      expect.arrayContaining([
+        "https://www.googletagmanager.com",
+        "https://*.google-analytics.com",
+      ]),
+    );
+  });
+
   it("lets an image picked from Prismic's Unsplash tab load (img-src)", async () => {
     // Every Prismic image field offers an Unsplash picker, and a picked photo
     // is served from images.unsplash.com, not images.prismic.io. Without this

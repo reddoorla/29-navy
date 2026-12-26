@@ -75,7 +75,7 @@ Opt-in patterns that need an extra dependency live in [`docs/recipes/`](recipes/
 
 ## SEO routes
 
-`robots.txt` and `sitemap.xml` are prerendered server routes (not static files) so both can emit absolute URLs on the deploy origin — Netlify's `URL` build env feeds `kit.prerender.origin` in `svelte.config.js`.
+`robots.txt` and `sitemap.xml` are server routes, answered per request and never prerendered, so each emits absolute URLs on the host that asked and the `netlify.app` mirror can differ from the real domain. Prerendered pages take their canonical origin from Netlify's `URL` build env, through `productionOrigin` in `sveltekit.config.js`.
 
 ## Getting Started
 
