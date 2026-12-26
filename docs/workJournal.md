@@ -3247,17 +3247,19 @@ The operator asked for the open issues to be fixed before the fleet moves on. Th
 
 ## 2026-12-26 — Popups that could not be closed, lost focus, and a pause button (`claude/issue-cleanup-popups`)
 
-Closes #54, #62, #63, #64, #67, #162 and #163, and takes the file-size half of #53. The three that differ from the reference are in `matching/LEDGER.md`, "Three departures".
+Closes #54, #62, #63, #64, #67, #162 and #163, and takes the file-size half of #53. The three that differ from the reference are in `matching/LEDGER.md`, "Four departures".
 
-**#163 was wider than its title.** It named phones held sideways. Measuring each popup's X at 13 screen sizes, by asking the browser what a tap there would hit, found the electric popup covered upright too: at 375×667 and 360×640, and at 320×568 its X was partly off the top of the screen. The panel is a fixed 600px on a phone. At 667×375 every X was already clear, so "sideways" was never the test; height is. The rule keys on height, and leaves every larger screen as the reference has it.
+**#163 was wider than its title.** It named phones held sideways. Measuring each popup's X at 13 screen sizes, by asking the browser what a tap there would hit, found the electric popup covered upright too: at 375×667 and 360×640, and at 320×568. The panel is a fixed 600px on a phone. At 667×375 the centre of every X was already clear, because the nav is 60px tall there and 124px at 844×390. So the rule goes by the size of the screen, not by which way it is held, and leaves every larger screen as the reference has it.
 
-**#62: a second Escape during the fade lost focus.** `closeModal` ran twice, and the second run had already forgotten which tile to go back to. It now does nothing while a popup is fading. The issue thought two listeners could answer one Escape; `trapFocus` stops the event, and letting it through turned no test red while the new guard was there. The guard is what holds; with the old code both a second Escape and a second tap fail.
+**#62: a second Escape during the fade lost focus.** `closeModal` ran twice, and the second run had already forgotten which tile to go back to. It now does nothing while a popup is fading. The issue thought two listeners could answer one Escape; `trapFocus` stops the event, and letting it through turned no test red while the new guard was there. The guard is what holds; with the old code both a second Escape and a second tap fail. That was half of it. Review found that in Safari, which does not focus a tapped tile, even one close lost focus: the popup handed focus back before the page had updated, and the popup's own trap, still live, pulled it to the X. The tests passed because jsdom lays nothing out, so the trap found nothing to hold. They now stand in a layout, failed 4 of 4 before the fix, and pass after it.
 
 **#64: an empty heading.** The residents section rendered an empty `h1` when the field was blank. The floor plans' `h2` had the same fault and is fixed with it.
 
 **#162: closing the menu on a phone turned sideways** sent focus to a button that is hidden at that width. It now goes to the main content, as the portrait dialog already did.
 
-**#54: the pause button.** The operator chose to keep the slides. The arrows and dots still do not stop them; only the button does. Its offsets are not decoration: the hero is a full screen tall and starts below the nav, so a button in its bottom corner opened below the fold at every width above a phone.
+**#54: the pause button.** The operator chose to keep the slides. The arrows still do not stop them; only the button does. The first version had three faults, all found in review and none by its unit tests, which click without a layout. At 992 to 1072 wide the nav wraps and pushed the button below the first screen (0 of 31 test points at 1024×768). On short phones the logo's clear box took its taps (0 of 31 at 320×568). On a phone held sideways it sat on the next arrow. It is now measured at 23 sizes and clicked in a browser at six.
+
+**Found by that browser test:** the same clear box lay over the slide arrows on every phone, so a tap on an arrow did nothing, and never has on this build. It now lets taps through.
 
 **#53: the logo** is now the 500px file already in the repo, 15,810 bytes instead of 64,815. It is drawn at 164px, so 500 covers a 3x phone. Nav height and page height are the same before and after at 1280, 900 and 390. The final logo and contact photo are still the client's to send.
 

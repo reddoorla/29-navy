@@ -772,11 +772,13 @@
   }
 
   /* NOT IN THE REFERENCE (#54, matching/LEDGER.md). Above the arrows, which fill
-     both sides from top to bottom. The slider is a full viewport tall and starts
-     below the nav, so its last 68px (124px from 768 to 991, where the nav wraps)
-     are under the fold when the page opens; the offsets keep the button in view. */
+     both sides from top to bottom, and above the logo's box (10), which is as
+     wide as a phone and clear over most of it. The slider is a full viewport
+     tall and starts below the nav, so its last 68px are under the fold when the
+     page opens, and its last 124 where the nav wraps, from 768 to about 1072.
+     The offsets keep the button in view. */
   .pause-button {
-    z-index: 5;
+    z-index: 11;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -788,6 +790,20 @@
     position: absolute;
     right: 18px;
     bottom: 84px;
+  }
+
+  @media screen and (max-width: 1080px) {
+    .pause-button {
+      bottom: 140px;
+    }
+  }
+
+  /* A phone held sideways: beside the arrow, which is halfway up and would
+     otherwise be under the button. */
+  @media screen and (min-width: 768px) and (max-height: 420px) {
+    .pause-button {
+      right: 88px;
+    }
   }
 
   /* ref css:2104-2113 — absolutely positioned against .slider (ref css:2199).
@@ -802,6 +818,9 @@
     top: 50%;
     right: 140px;
     transform: translate(0%, -50%);
+    pointer-events: none; /* not in the reference: on a phone this box is the
+                             full width and lay over both arrows, so a tap on
+                             one did nothing. It holds no link. */
   }
 
   /* ref css:2115-2124 — .text-block occurs exactly once in index.html, so these
@@ -826,6 +845,8 @@
   .slider {
     height: 100vh;
     position: relative;
+    isolation: isolate; /* not in the reference: keeps the button, the logo and
+                           the arrows from showing through an open popup (#54) */
   }
 
   /* ref css:2202-2204 — a no-op against margin:auto + inset:auto 0 0
@@ -918,10 +939,6 @@
 
   /* ref css:3116 opens `@media screen and (max-width: 991px)`. */
   @media screen and (max-width: 991px) {
-    .pause-button {
-      bottom: 140px;
-    }
-
     /* ref css:3117-3119 — `color: var(--white)`, and --white is declared as the
        keyword `white` at ref css:2074. The literal is used rather than the
        custom property because :root belongs to the document, not to a slice.

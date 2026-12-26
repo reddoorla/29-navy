@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { prefersReducedMotion } from "$lib/transitions";
   import { trapFocus } from "$lib/actions/trapFocus";
   import {
@@ -177,8 +178,9 @@
       // AFTER openKey clears, not before. Restoring synchronously handed focus
       // back to the trigger while the popup was still painted and still
       // focusable for the whole 500ms fade, so Shift+Tab walked back into a
-      // dialog that was on its way out.
-      restore?.focus();
+      // dialog that was on its way out. And not until the page has caught up:
+      // the popup's trap is live until then and pulls focus back to the X (#62).
+      void tick().then(() => restore?.focus());
     };
     if (prefersReducedMotion()) finish();
     else closeTimer = setTimeout(finish, 500);
@@ -1366,10 +1368,11 @@
 
   /* NOT IN THE REFERENCE (#163, matching/LEDGER.md). The nav is z-index 13 and
      the popups are 3, so on a short screen it lay over the X. The panels are
-     centred, so the X clears the nav at its tallest (136px, wrapped) from about
-     550px of height; the electric panel is 600px tall on a phone and needs 740.
-     Only there do the popups go above the nav. Every other size is unchanged. */
-  @media screen and (max-height: 560px) {
+     centred: at 300px tall their X is clear of the nav at its tallest (136px,
+     wrapped) from about 535px of screen height, and the electric panel, 600px
+     tall on a phone, from about 700. Below those the popups go above the nav.
+     Every larger screen is unchanged. */
+  @media screen and (max-height: 560px), screen and (max-width: 479px) and (max-height: 740px) {
     .popup-modal---electric,
     .popup-modal---laundry,
     .popup-modal---gym,
@@ -1380,15 +1383,13 @@
     }
   }
 
-  @media screen and (max-width: 479px) and (max-height: 740px) {
-    .popup-modal---electric {
-      z-index: 14;
-    }
-
-    /* On the smallest phones 600px is taller than the screen, and the X went
-       off the top with it. */
-    .div-block-15 {
-      max-height: 100%;
-    }
+  /* A panel taller than the screen would put its X off the top of it. */
+  .div-block-15,
+  .div-block-17,
+  .div-block-19,
+  .div-block-22,
+  .div-block-24,
+  .div-block-27 {
+    max-height: 100%;
   }
 </style>

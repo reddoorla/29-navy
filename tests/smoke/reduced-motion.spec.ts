@@ -32,6 +32,12 @@ for (const route of smokeRoutes.filter((r) => (r.expectStatus ?? 200) === 200))
     async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(route.path);
+      // Nothing here has a delay of its own today, so add what a later slice might.
+      await page.evaluate(() => {
+        const late = document.createElement("p");
+        late.style.cssText = "transition: color 1s 300ms; animation: late 1s 300ms infinite";
+        document.body.append(late);
+      });
       expect(await movers(page)).toEqual([]);
     },
   );

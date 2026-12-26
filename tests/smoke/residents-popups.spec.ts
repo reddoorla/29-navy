@@ -6,13 +6,16 @@ import prismicConfig from "../../prismic.config.json" with { type: "json" };
 const isPlaceholderRepo = prismicConfig.repositoryName === "your-prismic-repo-name";
 
 /** The Residents tiles that open a popup. */
-const triggers = (page: Page) => page.locator('#Residents a[href="#"]');
+const TRIGGER = '#Residents a[aria-haspopup="dialog"]';
+const triggers = (page: Page) => page.locator(TRIGGER);
 const openDialog = (page: Page) => page.locator('[role="dialog"]:visible');
 
 test.describe("the Residents popups", { tag: "@smoke" }, () => {
   test.skip(isPlaceholderRepo, "no CMS content: / is a 404");
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, request }) => {
+    const html = await (await request.get("/")).text();
+    test.skip(!html.includes('aria-haspopup="dialog"'), "no tile opens a popup in Prismic");
     await page.route(/googletagmanager\.com|google-analytics\.com/, (route) => route.abort());
   });
 
@@ -20,7 +23,9 @@ test.describe("the Residents popups", { tag: "@smoke" }, () => {
   // not only the words in the middle of it (#63).
   test("a click in the corner of a tile opens its popup", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
-    const tile = page.locator(".div-block-9", { has: page.locator('a[href="#"]') }).first();
+    const tile = page
+      .locator(".div-block-9", { has: page.locator('a[aria-haspopup="dialog"]') })
+      .first();
     await expect(openDialog(page)).toHaveCount(0);
     await tile.click({ position: { x: 4, y: 4 } });
     await expect(openDialog(page)).toHaveCount(1);
@@ -33,6 +38,8 @@ test.describe("the Residents popups", { tag: "@smoke" }, () => {
     [568, 320],
     [390, 664],
     [320, 568],
+    [320, 460],
+    [568, 232],
     [1280, 800],
   ]) {
     test(`every popup's X can be reached at ${width}×${height}`, async ({ page }) => {
@@ -47,7 +54,7 @@ test.describe("the Residents popups", { tag: "@smoke" }, () => {
         await expect(dialog).toHaveCount(1);
         const name = await dialog.getAttribute("aria-labelledby");
         // A real click at the X's centre: it fails if anything lies over it or
-        // it is off the screen.
+        // it is wholly off the screen.
         await dialog
           .getByRole("button", { name: "Close" })
           .click({ timeout: 3000 })

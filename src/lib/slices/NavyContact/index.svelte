@@ -252,8 +252,8 @@
 
   .contact-link:hover {
     color: #b75e52; /* NOT ref css:3095, which is --firebrick: #aa4133 on this
-                       #000 panel is 3.51:1. This is the nearest lighter shade
-                       that clears 4.5:1, at 4.74 (#67, matching/LEDGER.md). */
+                       #000 panel is 3.51:1. This is a lighter shade that
+                       clears 4.5:1, at 4.74 (#67, matching/LEDGER.md). */
     text-decoration: none; /* ref css:3096 */
   }
 

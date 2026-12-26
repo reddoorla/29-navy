@@ -82,7 +82,8 @@ for (const width of [1440, 390]) {
       const n = await links.count();
       expect(n).toBeGreaterThan(0);
       for (let i = 0; i < n; i++) {
-        await links.nth(i).scrollIntoViewIfNeeded();
+        // A row left blank in Prismic has no box to hover.
+        if (!(await links.nth(i).isVisible())) continue;
         await links.nth(i).hover();
         expect(await violations(page), `contact link ${i + 1} hovered`).toEqual([]);
       }

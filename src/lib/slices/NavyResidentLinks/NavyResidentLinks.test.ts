@@ -1,5 +1,5 @@
 import { render, cleanup, within } from "@testing-library/svelte";
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach, onTestFinished } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -307,12 +307,26 @@ describe("NavyResidentLinks slice", () => {
     }
   });
 
+  // jsdom lays nothing out, so without this the trap finds nothing to hold focus
+  // on and lets it go early. In a browser it holds on until the popup is hidden.
+  const layOut = () => {
+    const hidden = (el: Element | null): boolean =>
+      !!el && ((el as HTMLElement).style?.display === "none" || hidden(el.parentElement));
+    const rects = vi.spyOn(Element.prototype, "getClientRects").mockImplementation(function (
+      this: Element,
+    ) {
+      return (hidden(this) ? [] : [{}]) as unknown as DOMRectList;
+    });
+    onTestFinished(() => rects.mockRestore());
+  };
+
   it("gives focus back to the trigger after one Escape, when opening never focused it", async () => {
     // Safari does not focus a control it is tapped or clicked on, so the trap
     // captured <body> and cannot restore the tile itself. The popup can, but
     // only on its FIRST close: one Escape that closed it twice, once from the
     // trap and once from the window, lost the tile (#62).
     vi.useFakeTimers();
+    layOut();
     const { container } = render(NavyResidentLinks, { props: { slice } });
     const trigger = opener(container, "ride");
     trigger.click();
@@ -329,6 +343,7 @@ describe("NavyResidentLinks slice", () => {
     "gives focus back after a second %s lands during the fade",
     async (how) => {
       vi.useFakeTimers();
+      layOut();
       const { container } = render(NavyResidentLinks, { props: { slice } });
       const trigger = opener(container, "ride");
       trigger.click();
@@ -352,6 +367,7 @@ describe("NavyResidentLinks slice", () => {
 
   it("opens again from another tile while the last popup is still fading, and closes", async () => {
     vi.useFakeTimers();
+    layOut();
     const { container } = render(NavyResidentLinks, { props: { slice } });
     opener(container, "ride").click();
     await vi.runAllTimersAsync();
@@ -575,6 +591,7 @@ describe("NavyResidentLinks slice", () => {
     const { container } = render(NavyResidentLinks, { props: { slice } });
     const section = container.querySelector("[data-slice-type='navy_resident_links']");
     expect(section?.id).toBe("Residents");
+    expect(section?.querySelector("h1")?.textContent).toBe("Residents");
     expect(section?.getAttribute("data-slice-variation")).toBe("default");
   });
 

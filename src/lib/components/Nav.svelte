@@ -291,7 +291,7 @@
   }
 
   /* Not a measured rect: the reference's own <img width="164">, and the file's
-     intrinsic 986x253, give 164 x 42.1 rendered. The bar's 68px height is
+     intrinsic 500x128, give 164 x 42 rendered. The bar's 68px height is
      emergent from this plus the links' box — it is never set directly. */
   .navbar-logo-img {
     width: 164px;
