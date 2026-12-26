@@ -364,6 +364,51 @@ describe("NavyHeroSlider slice", () => {
       }
     });
 
+    const pauseButton = (container: Element) =>
+      container.querySelector<HTMLButtonElement>("button[aria-label$=' slides']");
+
+    it("lets a visitor pause the slides, and start them again", async () => {
+      // WCAG 2.2.2: anything that moves by itself for over five seconds needs a
+      // way to stop it (#54).
+      vi.useFakeTimers();
+      const container = mountSlider();
+      await tick();
+      const button = pauseButton(container)!;
+      expect(button.getAttribute("aria-label")).toBe("Pause slides");
+      button.click();
+      await tick();
+      expect(button.getAttribute("aria-label")).toBe("Play slides");
+      await expect(advanceUntil(() => onScreen(container) !== 0)).rejects.toThrow(/nothing moved/);
+
+      button.click();
+      await tick();
+      expect(button.getAttribute("aria-label")).toBe("Pause slides");
+      await advanceUntil(() => onScreen(container) !== 0);
+      expect(onScreen(container)).toBe(1);
+    });
+
+    it("stays paused while the visitor steps through the slides", async () => {
+      vi.useFakeTimers();
+      const container = mountSlider();
+      await tick();
+      pauseButton(container)!.click();
+      await tick();
+      (container.querySelector(".w-slider-arrow-right") as HTMLElement).click();
+      await tick();
+      expect(onScreen(container), "the arrow still works").toBe(1);
+      await expect(advanceUntil(() => onScreen(container) !== 1)).rejects.toThrow(/nothing moved/);
+      expect(pauseButton(container)!.getAttribute("aria-label")).toBe("Play slides");
+    });
+
+    it("offers no pause button when nothing moves", async () => {
+      const { primary, ...rest } = slice as { primary: { slides: unknown[] } };
+      const single = { ...rest, primary: { ...primary, slides: primary.slides.slice(0, 1) } };
+      const { container } = render(NavyHeroSlider, { props: { slice: single as never } });
+      await tick();
+      expect(container.querySelectorAll(".w-slide")).toHaveLength(1);
+      expect(pauseButton(container)).toBeNull();
+    });
+
     it("never autoplays under prefers-reduced-motion", async () => {
       // The reference has no reduced-motion handling at all; this is the
       // repo's, per docs/accessibility.md. An auto-advancing carousel is the
@@ -382,6 +427,7 @@ describe("NavyHeroSlider slice", () => {
         await expect(advanceUntil(() => onScreen(container) !== 0)).rejects.toThrow(
           /nothing moved/,
         );
+        expect(pauseButton(container), "nothing to pause").toBeNull();
         // Nothing moved — which is a statement about where the slides ARE, so
         // it reads positions rather than transform values.
         expect(positions(container)).toEqual([0, 1, 2, 3, 4, 5]);

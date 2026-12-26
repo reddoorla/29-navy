@@ -278,3 +278,32 @@ describe("Nav — navLinks (per-route override) mode", () => {
     expect(queryByRole("dialog")).toBeNull();
   });
 });
+
+describe("Nav — closing the menu once the phone has turned sideways", () => {
+  // The burger is `display: none` from 768px, so a menu opened upright and
+  // closed sideways has no visible button to hand focus back to (#162).
+  it.each([
+    ["items", { items }],
+    ["navLinks", { navLinks }],
+  ])("hands focus to the main content when the button is hidden (%s)", async (_, props) => {
+    const main = document.createElement("main");
+    main.id = "main-content";
+    main.tabIndex = -1;
+    document.body.append(main);
+    try {
+      const { getByLabelText, getByRole } = render(Nav, props);
+      await fireEvent.click(getByLabelText("Open menu"));
+      await frame();
+      vi.spyOn(Element.prototype, "getClientRects").mockImplementation(function (this: Element) {
+        const hidden = !this.isConnected || this.getAttribute("aria-label") === "Open menu";
+        return (hidden ? [] : [{}]) as unknown as DOMRectList;
+      });
+      await fireEvent.keyDown(getByRole("dialog"), { key: "Escape" });
+      await frame();
+      await frame();
+      expect(document.activeElement).toBe(main);
+    } finally {
+      main.remove();
+    }
+  });
+});

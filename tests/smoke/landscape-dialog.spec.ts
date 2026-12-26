@@ -81,6 +81,24 @@ test.describe("the portrait-mode dialog on a phone", { tag: "@smoke" }, () => {
     });
   }
 
+  test("closing the menu sideways, where its button is hidden, keeps focus on the page", async ({
+    page,
+  }) => {
+    await page.setViewportSize(PORTRAIT);
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Open menu" }).tap();
+    const menu = page.getByRole("dialog", { name: "Menu" });
+    await expect(menu.getByRole("button", { name: "Close menu" })).toBeFocused();
+
+    await page.setViewportSize(LANDSCAPE);
+    const dialog = page.getByRole("dialog", { name: "Please Switch to Portrait Mode" });
+    await dialog.getByRole("button", { name: "Close" }).tap();
+    await expect(dialog).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await expect(page.locator("#main-content")).toBeFocused();
+  });
+
   test("does not lose focus when the menu button it came from is hidden sideways", async ({
     page,
   }) => {

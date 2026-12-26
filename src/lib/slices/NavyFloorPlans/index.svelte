@@ -213,7 +213,9 @@
   data-slice-variation={slice.variation}
 >
   <div class="div-block-5">
-    <h2 class="text-block-3">{slice.primary.title}</h2>
+    {#if slice.primary.title}
+      <h2 class="text-block-3">{slice.primary.title}</h2>
+    {/if}
     <div class="text-block-4">{slice.primary.intro}</div>
 
     {#each floors as floor, i (i)}
