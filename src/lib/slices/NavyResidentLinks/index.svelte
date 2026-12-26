@@ -1,7 +1,13 @@
 <script lang="ts">
   import { prefersReducedMotion } from "$lib/transitions";
   import { trapFocus } from "$lib/actions/trapFocus";
-  import { asLink, type ImageField, type LinkField, type RichTextField } from "@prismicio/client";
+  import {
+    asLink,
+    isFilled,
+    type ImageField,
+    type LinkField,
+    type RichTextField,
+  } from "@prismicio/client";
   import { PrismicText } from "@prismicio/svelte";
 
   import { preloadHidden } from "$utils/preloadHidden";
@@ -126,6 +132,7 @@
   let openKey = $state<ModalKey | null>(null);
   let shown = $state(false);
   let lastTrigger: HTMLElement | null = null;
+  /** Set for as long as a popup is fading out, and only then. */
   let closeTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** Click on the overlay itself — never on the panel inside it. Matches
@@ -142,6 +149,7 @@
     // would jump to the top of the document behind the popup.
     event.preventDefault();
     clearTimeout(closeTimer);
+    closeTimer = undefined;
     lastTrigger = event.currentTarget as HTMLElement;
     openKey = key;
     shown = prefersReducedMotion();
@@ -157,11 +165,14 @@
 
   function closeModal() {
     const closing = openKey;
-    if (!closing) return;
+    // A second Escape, or a double tap on the X, lands during the fade. Closing
+    // again would forget the trigger and leave focus on nothing.
+    if (!closing || closeTimer) return;
     shown = false;
     const restore = lastTrigger;
     lastTrigger = null;
     const finish = () => {
+      closeTimer = undefined;
       if (openKey === closing) openKey = null;
       // AFTER openKey clears, not before. Restoring synchronously handed focus
       // back to the trigger while the popup was still painted and still
@@ -169,7 +180,6 @@
       // dialog that was on its way out.
       restore?.focus();
     };
-    clearTimeout(closeTimer);
     if (prefersReducedMotion()) finish();
     else closeTimer = setTimeout(finish, 500);
   }
@@ -531,7 +541,9 @@
   data-slice-type={slice.slice_type}
   data-slice-variation={slice.variation}
 >
-  <h1 class="heading residents"><PrismicText field={slice.primary.heading} /></h1>
+  {#if isFilled.richText(slice.primary.heading)}
+    <h1 class="heading residents"><PrismicText field={slice.primary.heading} /></h1>
+  {/if}
   <div class="w-container">
     <div class="columns w-row">
       {#each columns as column, columnIndex (columnIndex)}
@@ -1349,6 +1361,34 @@
     .image-20,
     .image-21 {
       margin-bottom: 20px; /* ref css:3528 */
+    }
+  }
+
+  /* NOT IN THE REFERENCE (#163, matching/LEDGER.md). The nav is z-index 13 and
+     the popups are 3, so on a short screen it lay over the X. The panels are
+     centred, so the X clears the nav at its tallest (136px, wrapped) from about
+     550px of height; the electric panel is 600px tall on a phone and needs 740.
+     Only there do the popups go above the nav. Every other size is unchanged. */
+  @media screen and (max-height: 560px) {
+    .popup-modal---electric,
+    .popup-modal---laundry,
+    .popup-modal---gym,
+    .pop-up-modal---tv-internet,
+    .ride---modal,
+    .food-modal---popup {
+      z-index: 14;
+    }
+  }
+
+  @media screen and (max-width: 479px) and (max-height: 740px) {
+    .popup-modal---electric {
+      z-index: 14;
+    }
+
+    /* On the smallest phones 600px is taller than the screen, and the X went
+       off the top with it. */
+    .div-block-15 {
+      max-height: 100%;
     }
   }
 </style>

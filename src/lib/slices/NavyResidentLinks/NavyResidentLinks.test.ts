@@ -307,6 +307,67 @@ describe("NavyResidentLinks slice", () => {
     }
   });
 
+  it("gives focus back to the trigger after one Escape, when opening never focused it", async () => {
+    // Safari does not focus a control it is tapped or clicked on, so the trap
+    // captured <body> and cannot restore the tile itself. The popup can, but
+    // only on its FIRST close: one Escape that closed it twice, once from the
+    // trap and once from the window, lost the tile (#62).
+    vi.useFakeTimers();
+    const { container } = render(NavyResidentLinks, { props: { slice } });
+    const trigger = opener(container, "ride");
+    trigger.click();
+    await vi.runAllTimersAsync();
+    expect(document.activeElement).not.toBe(trigger);
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+    );
+    await vi.runAllTimersAsync();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it.each(["Escape", "a tap on the X"])(
+    "gives focus back after a second %s lands during the fade",
+    async (how) => {
+      vi.useFakeTimers();
+      const { container } = render(NavyResidentLinks, { props: { slice } });
+      const trigger = opener(container, "ride");
+      trigger.click();
+      await vi.runAllTimersAsync();
+      const popup = container.querySelector(POPUPS.ride)!;
+      const close = () =>
+        how === "Escape"
+          ? document.activeElement!.dispatchEvent(
+              new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+            )
+          : closeButton(popup).click();
+      close();
+      await vi.advanceTimersByTimeAsync(100);
+      expect(display(popup), "still fading").toBe("block");
+      close();
+      await vi.runAllTimersAsync();
+      expect(display(popup)).toBe("none");
+      expect(document.activeElement).toBe(trigger);
+    },
+  );
+
+  it("opens again from another tile while the last popup is still fading, and closes", async () => {
+    vi.useFakeTimers();
+    const { container } = render(NavyResidentLinks, { props: { slice } });
+    opener(container, "ride").click();
+    await vi.runAllTimersAsync();
+    closeButton(container.querySelector(POPUPS.ride)!).click();
+    await vi.advanceTimersByTimeAsync(100);
+    const trigger = opener(container, "food");
+    trigger.click();
+    await vi.runAllTimersAsync();
+    const food = container.querySelector(POPUPS.food)!;
+    expect(inlineState(food)).toBe("display:block;opacity:1");
+    closeButton(food).click();
+    await vi.runAllTimersAsync();
+    expect(display(food)).toBe("none");
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it("keeps Tab and Shift+Tab inside an open popup", async () => {
     // jsdom performs no layout, so trapFocus's visibility filter would reject
     // every control; treat them all as laid out.
@@ -517,7 +578,7 @@ describe("NavyResidentLinks slice", () => {
     expect(section?.getAttribute("data-slice-variation")).toBe("default");
   });
 
-  it("renders no tiles and no heading text when the slice is unfilled", () => {
+  it("renders no tiles and no empty heading when the slice is unfilled", () => {
     const bare = {
       ...slice,
       primary: { ...slice.primary, heading: [], tiles: [] },
@@ -527,7 +588,7 @@ describe("NavyResidentLinks slice", () => {
     expect(
       within(container.querySelector("#Residents") as HTMLElement).queryAllByRole("link"),
     ).toHaveLength(0);
-    expect(container.querySelector("h1")?.textContent ?? "").toBe("");
+    expect(container.querySelector("h1")).toBeNull();
     // The popups still render — they are hidden by inline style, not by data.
     expect(
       Object.values(POPUPS).filter((s) => display(container.querySelector(s)!) === "none"),

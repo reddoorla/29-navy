@@ -75,6 +75,19 @@ for (const width of [1440, 390]) {
       expect(await violations(page)).toEqual([]);
     });
 
+    test("every contact link, hovered", { tag: "@smoke" }, async ({ page }) => {
+      test.setTimeout(LOOPED_AUDIT_TIMEOUT_MS);
+      await page.goto("/", { waitUntil: "networkidle" });
+      const links = page.locator("#contact a");
+      const n = await links.count();
+      expect(n).toBeGreaterThan(0);
+      for (let i = 0; i < n; i++) {
+        await links.nth(i).scrollIntoViewIfNeeded();
+        await links.nth(i).hover();
+        expect(await violations(page), `contact link ${i + 1} hovered`).toEqual([]);
+      }
+    });
+
     test("every floor tab, hovered and opened", { tag: "@smoke" }, async ({ page }) => {
       test.setTimeout(LOOPED_AUDIT_TIMEOUT_MS);
       await page.goto("/", { waitUntil: "networkidle" });
