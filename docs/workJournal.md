@@ -3149,6 +3149,8 @@ Review round 2 (Opus, three lenses, the six PRs at once) found minors and nits o
 
 ## 2026-11-21 — Unsplash photos are allowed by the CSP and sized like Prismic's (#124, `claude/unsplash-img-src` into `staging`)
 
+> Superseded in part by 2026-12-26 — Thirteen test and housekeeping issues, and two claims that were wrong.
+
 Every Prismic image field has an Unsplash tab, and a photo picked there is served from `images.unsplash.com`, not `images.prismic.io`. This site's `img-src` did not allow that host, so the first photo an editor picked from that tab would have rendered as its alt text alone: no warning in Prismic, `naturalWidth` 0 in the browser. Beachfront shipped exactly that on 11-20 (an article hero showed only its alt text), and the fleet audit that followed (reddoor-workspace `audits/2026-11-20-unsplash-csp-fleet-gap/report.md`) found five sites with the same gap, this one among them. Nothing here was broken yet; the live 29navy.com homepage carried no Unsplash URL when I re-read its `img-src` at 10:08am PT.
 
 The change is reddoorla/beachfront-dentistry#152 ported: the host in `sveltekit.config.js`'s `img-src`, a kit-config test that reads the options kit actually receives, and `imgix()`/`srcset()` widened from Prismic-only to Prismic or Unsplash, because a picked Unsplash URL carries no width and serves the full original. Unsplash is imgix-backed, so the same `w`/`auto` params apply; Beachfront's hero went from 1,545,274 B to 565,435 B. `isPrismicImageUrl` is unchanged, so an Unsplash og:image still goes out as stored.

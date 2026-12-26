@@ -1,9 +1,11 @@
 <script lang="ts">
   // A copy of `@prismicio/svelte/kit`'s PrismicPreview, kept because upstream
   // (3.3.0) still prefixes every link followed during a preview: an external
-  // one then does nothing (reddoor-starter#190), and one to a static route such as /privacy
-  // becomes /preview/privacy, a 404 (reddoor-starter#191). Switch back once it
-  // does not (reddoor-starter#228).
+  // one then does nothing (reddoor-starter#190), and one to a static route such
+  // as /privacy becomes /preview/privacy, a 404 (reddoor-starter#191). It also
+  // drops a link's query and hash, so /#Lofts lost its section, and it loads
+  // version 5 of the toolbar, which nobody has yet seen work on a real preview
+  // (#110). Switch back once all of that is settled (reddoor-starter#228).
   import { beforeNavigate, goto, refreshAll } from "$app/navigation";
   import { getToolbarSrc } from "@prismicio/client";
   import { onMount } from "svelte";

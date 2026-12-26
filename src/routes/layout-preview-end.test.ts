@@ -104,6 +104,7 @@ describe("during a Prismic preview", () => {
     ["a page", "/services", UID_ROUTE, { uid: "services" }],
     ["the home page", "/", "/[[preview=preview]]", {}],
     ["a section of the home page", "/#Lofts", "/[[preview=preview]]", {}],
+    ["a page with a query and a hash", "/services?from=mail#rates", UID_ROUTE, { uid: "services" }],
   ])("keeps a link to %s inside the preview", async (_, path, route, params) => {
     await renderPreview();
     expect(leavePreviewFor(path, route, params)).toBe(true);
