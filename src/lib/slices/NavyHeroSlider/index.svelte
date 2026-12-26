@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { Pause, Play } from "@lucide/svelte";
+  import { onMount } from "svelte";
   import { prefersReducedMotion } from "$lib/transitions";
   import { afterLoadIdle } from "$lib/utils/afterLoadIdle";
   import { srcset as imgixSrcset } from "$lib/utils/image";
@@ -254,7 +256,10 @@
 
   // Autoplay. `data-autoplay-limit="0"` is unlimited, and clicking a dot on the
   // reference does NOT stop it — measured: after jumping to slide 6 by hand, the
-  // timer still wrapped to slide 1 on its own. So nothing here cancels it.
+  // timer still wrapped to slide 1 on its own. So stepping by hand does not stop
+  // it; only the pause button does, which the reference has no equivalent of.
+  // WCAG 2.2.2 asks for one on anything that moves by itself for over five
+  // seconds (#54, matching/LEDGER.md).
   //
   // DELIBERATE DEVIATION: the reference does not restart its delay on
   // interaction either, and that is the half this build does not copy. Measured
@@ -263,8 +268,17 @@
   // ~3010ms cadence straight through the click. The visible result is that
   // clicking an arrow can be followed ~1s later by an unrequested jump. Recorded
   // in matching/LEDGER.md; it moves no pixels in any frame the gate photographs.
+  let paused = $state(false);
+  let mounted = $state(false);
+  onMount(() => {
+    mounted = true;
+  });
+  /** Whether the slides move by themselves here, so whether there is anything to
+   *  pause. False until mounted: without JavaScript nothing moves. */
+  const autoplays = $derived(mounted && count >= 2 && !prefersReducedMotion());
+
   $effect(() => {
-    if (count < 2 || prefersReducedMotion()) return;
+    if (!autoplays || paused) return;
     // Re-key on user navigation so a click restarts the full delay rather than
     // racing whatever is left of the in-flight one.
     void autoplayEpoch;
@@ -456,6 +470,20 @@
          carrying characters appears in here. -->
     <!-- prettier-ignore -->
     <div class="w-slider-mask" id="w-slider-mask-0">{#each slides as slide, i (i)}<div class="{slide.cls} w-slide" style={slideStyle(i, slide.url)} role={slide.alt ? "img" : undefined} aria-label={slide.alt || undefined} aria-hidden={i === index ? undefined : "true"}></div>{/each}</div>
+    {#if autoplays}
+      <button
+        type="button"
+        class="pause-button"
+        aria-label={paused ? "Play slides" : "Pause slides"}
+        onclick={() => (paused = !paused)}
+      >
+        {#if paused}
+          <Play size={18} fill="currentColor" aria-hidden="true" />
+        {:else}
+          <Pause size={18} fill="currentColor" aria-hidden="true" />
+        {/if}
+      </button>
+    {/if}
     <div
       class="left-arrow w-slider-arrow-left"
       role="button"
@@ -743,6 +771,41 @@
     inset: 0;
   }
 
+  /* NOT IN THE REFERENCE (#54, matching/LEDGER.md). Above the arrows, which fill
+     both sides from top to bottom, and above the logo's box (10), which is as
+     wide as a phone and clear over most of it. The slider is a full viewport
+     tall and starts below the nav, so its last 68px are under the fold when the
+     page opens, and its last 124 where the nav wraps, from 768 to about 1072.
+     The offsets keep the button in view. */
+  .pause-button {
+    z-index: 11;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 100%;
+    background-color: rgb(0 0 0 / 0.6);
+    color: #fff;
+    position: absolute;
+    right: 18px;
+    bottom: 84px;
+  }
+
+  @media screen and (max-width: 1080px) {
+    .pause-button {
+      bottom: 140px;
+    }
+  }
+
+  /* A phone held sideways: beside the arrow, which is halfway up and would
+     otherwise be under the button. */
+  @media screen and (min-width: 768px) and (max-height: 420px) {
+    .pause-button {
+      right: 88px;
+    }
+  }
+
   /* ref css:2104-2113 — absolutely positioned against .slider (ref css:2199).
      align-items:center is what centres the mark over the tagline; .w-slider's
      text-align:center (ref css:1187) is not. */
@@ -779,6 +842,8 @@
   .slider {
     height: 100vh;
     position: relative;
+    isolation: isolate; /* not in the reference: keeps the button, the logo and
+                           the arrows from showing through an open popup (#54) */
   }
 
   /* ref css:2202-2204 — a no-op against margin:auto + inset:auto 0 0
@@ -890,6 +955,10 @@
 
   /* ref css:3218 opens `@media screen and (max-width: 767px)`. */
   @media screen and (max-width: 767px) {
+    .pause-button {
+      bottom: 12px;
+    }
+
     /* ref css:3219-3221 */
     .text-block {
       color: white;
@@ -961,6 +1030,9 @@
       align-items: center;
       width: 100vw;
       right: auto;
+      pointer-events: none; /* not in the reference: at this width the box lay
+                               over both arrows, so a tap on one did nothing.
+                               It holds no link. */
     }
 
     /* ref css:3409-3411 */

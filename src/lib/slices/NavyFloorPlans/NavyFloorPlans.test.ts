@@ -206,6 +206,12 @@ describe("NavyFloorPlans slice", () => {
     expect(section?.id).toBe("Lofts");
   });
 
+  it("renders no empty heading when the title is unfilled", () => {
+    const bare = { ...slice, primary: { ...slice.primary, title: null } } as unknown as Slice;
+    const { queryByRole } = render(NavyFloorPlans, { props: { slice: bare } });
+    expect(queryByRole("heading")).toBeNull();
+  });
+
   it("shows the floor flagged open_by_default at rest, and only that one", () => {
     // `._1st-floor-modal` is open at rest in the reference. A component that
     // initialises everything closed is ~750px short at 1440.
