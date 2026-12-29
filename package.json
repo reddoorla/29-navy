@@ -17,7 +17,7 @@
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
     "test:smoke": "playwright install chromium && playwright test --grep @smoke",
-    "test:nightly": "playwright test tests/smoke/hero-lcp-preload.spec.ts",
+    "test:nightly": "playwright test tests/smoke/hero-lcp-preload.spec.ts tests/smoke/rendered-images.spec.ts",
     "test:scaffold": "playwright test --grep-invert @smoke",
     "test:e2e": "playwright test",
     "test:a11y": "reddoor-maint audit --only a11y --fail-on-violations",
@@ -59,7 +59,7 @@
     "vitest": "^5.0.0"
   },
   "type": "module",
-  "packageManager": "pnpm@11.11.0",
+  "packageManager": "pnpm@12.31.0",
   "engines": {
     "node": ">=20"
   },

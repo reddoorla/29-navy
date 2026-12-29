@@ -848,3 +848,45 @@ Measured on `vite dev` before and after, at the harness matrix, on both `/` and 
 | 390   | 682.47 → 710.47           | 422 → 450                  | 3312 → 3340             |
 
 At 1440 the column has room and nothing moves. At 991 and below the column sets the section's height, which grows by exactly one 28px line box. That is 2.5% of the section at 991, 3.0% at 767 and 4.1% at 390, inside `maxHeightDelta` 0.05, and no region above `#contact` moves. Accepted because the alternative, a link absolutely positioned over the photograph or one in the navbar, would be a larger departure from the reference for the same legal need.
+
+## Four departures so that every visitor can use the page (2026-12-26, #54, #67, #163)
+
+### [deviation] The hero has a pause button
+
+The reference has none. The slides move by themselves every five seconds, and
+WCAG 2.2.2 asks for a way to stop that. The operator chose on 2026-12-26 to keep
+the slides and add a small button (#54). It is a 44px dark circle at the bottom
+right of the hero, on every width, and it is on screen when the page opens. It
+shows only when the slides move: not under reduced motion, and not with one
+slide. The arrows still do not stop the slides, as on the reference. The hero
+also isolates its layers, so its button, logo and arrows no longer show through
+an open popup.
+
+**Accepted with it:** Lighthouse can score this page 55 to 68 instead of 93 when
+its trace is long enough to catch the second slide, because it then takes that
+slide as the largest paint (12 of 12 desktop runs with applied throttling on
+2026-09-21, LCP 10.4 to 19.2 s). The page is not slow in those runs: first
+paint was 0.39 to 2.1 s. A low score with `div.slide-7` as the LCP element is
+this, and needs no work.
+
+### [deviation] A hovered contact link is `#b75e52`, not `#aa4133`
+
+The reference's red (ref css:3095) is 3.51:1 on the black panel, under the 4.5:1
+that text this size needs. `#b75e52` is 4.74:1. Only the hovered link changes;
+`--firebrick` is the same everywhere else.
+
+### [deviation] The residents popups go above the nav on a short screen
+
+The nav is `z-index: 13` and the popups are 3, as on the reference, so on a phone
+held sideways the nav lay over each popup's X (#163). The electric popup, 600px
+tall on a phone, had the same fault upright on any phone under about 700px of
+height. The popups are now `z-index: 14` when the screen is at most 560px high,
+or is a phone at most 740px high. At every larger size the nav still sits above
+the popup, as on the reference. No panel is taller than the screen now either:
+on a very short one the top of the panel, and its X, used to be cut off.
+
+### [deviation] The hero's arrows answer a tap on a phone
+
+At 479px and below, the box around the logo and tagline is the full width of the
+screen and lies over both arrows, so on a phone a tap on an arrow did nothing.
+The box now lets taps through. It holds no link, and nothing looks different.

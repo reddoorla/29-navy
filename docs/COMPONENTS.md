@@ -41,7 +41,7 @@ source. It is the fastest way to recognise what a thing does.
 | [`Modal.svelte`](../src/lib/components/Modal.svelte) | `open`, `onclose`, `children` | 4 |  |
 | [`Nav.svelte`](../src/lib/components/Nav.svelte) | `navLinks`, `items`, `logo` | 14 | Optional per-route override of the `$lib/site-config.json` nav (no route in the bare template supplies this) |
 | [`PreNavTransition.svelte`](../src/lib/components/PreNavTransition.svelte) | `duration`, `holdDuration` | 10 | ms the overlay fades in before the deferred navigation is issued |
-| [`PrismicPreview.svelte`](../src/lib/components/PrismicPreview.svelte) | — | — |  |
+| [`PrismicPreview.svelte`](../src/lib/components/PrismicPreview.svelte) | — | — | A copy of `@prismicio/svelte/kit`'s PrismicPreview, kept because upstream (3.3.0) still prefixes every link followed during a preview: an external one then does nothing (reddoor-starter#190), and one to a static route such as /privacy becomes /preview/privacy, a 404 (reddoor-starter#191) |
 | [`RichTextBody.svelte`](../src/lib/components/RichTextBody.svelte) | `field` | 4 |  |
 | [`RichTextHeading.svelte`](../src/lib/components/RichTextHeading.svelte) | `node`, `children` | — |  |
 | [`ScaleTextToContainer.svelte`](../src/lib/components/ScaleTextToContainer.svelte) | `children` | — |  |

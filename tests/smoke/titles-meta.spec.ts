@@ -12,12 +12,37 @@ import { smokeRoutes } from "./routes";
 
 const pages = smokeRoutes.filter((r) => (r.expectStatus ?? 200) === 200);
 
+// One whole <meta> tag. A quoted value is read to its closing quote, because
+// Svelte does not escape `>` inside one: "3 > 2" is a legal description.
+const META_TAG = /<meta(?:\s+[^\s=>/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*\s*\/?>/gi;
+
+/** "Projects" and "projects " are the same title to a search engine. */
+const normalised = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
+
 function headOf(html: string) {
   const title = /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1]?.trim() ?? "";
-  const tag = /<meta\s[^>]*name="description"[^>]*>/i.exec(html)?.[0] ?? "";
-  const description = /content="([^"]*)"/i.exec(tag)?.[1]?.trim() ?? "";
+  const tag = (html.match(META_TAG) ?? []).find((t) => /\sname="description"/i.test(t)) ?? "";
+  const description = /\scontent="([^"]*)"/i.exec(tag)?.[1]?.trim() ?? "";
   return { title, description };
 }
+
+test(
+  "the reader takes a description whole, and compares titles as a reader would",
+  {
+    tag: "@smoke",
+  },
+  () => {
+    const html =
+      '<head><title> Lofts </title><meta name="viewport" content="width=device-width">' +
+      '<meta property="og:description" content="not this one">' +
+      '<meta content="Units with 3 > 2 baths" name="description"/></head>';
+    expect(headOf(html)).toEqual({ title: "Lofts", description: "Units with 3 > 2 baths" });
+    expect(headOf('<meta name="description" content="3 > 2">').description).toBe("3 > 2");
+    expect(headOf("<title>x</title>").description).toBe("");
+    expect(normalised("projects ")).toBe(normalised("Projects"));
+    expect(normalised("Projects")).not.toBe(normalised("Project"));
+  },
+);
 
 test(
   "every page has a title and a meta description, and no two pages share either",
@@ -37,9 +62,9 @@ test(
         ["description", description, descriptions],
       ] as const) {
         if (!value) continue;
-        const other = seen.get(value);
+        const other = seen.get(normalised(value));
         if (other) problems.push(`duplicate ${kind} "${value}": ${other} + ${route.path}`);
-        else seen.set(value, route.path);
+        else seen.set(normalised(value), route.path);
       }
     }
     expect(

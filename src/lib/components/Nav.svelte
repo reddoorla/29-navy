@@ -51,6 +51,12 @@
     isMenuOpen = false;
     openMobileIndex = null;
   };
+
+  // The button is hidden from `md` up, so a phone turned sideways with the menu
+  // open has none to go back to. The main content takes focus then, as it does
+  // when LandscapeModal closes.
+  const focusAfterMenu = () =>
+    openButtonEl?.getClientRects().length ? openButtonEl : document.getElementById("main-content");
 </script>
 
 {#if useNavLinks}
@@ -190,7 +196,7 @@
       aria-label="Menu"
       class="fixed inset-0 z-50 flex h-dvh w-screen flex-col items-center justify-center gap-8 bg-background lg:hidden"
       transition:fade
-      use:trapFocus={{ onEscape: closeMenu, restoreFocus: () => openButtonEl }}
+      use:trapFocus={{ onEscape: closeMenu, restoreFocus: focusAfterMenu }}
     >
       <button
         type="button"
@@ -212,7 +218,7 @@
       aria-label="Menu"
       class="fixed inset-0 z-50 flex h-dvh w-screen flex-col items-center justify-center gap-4 overflow-y-auto bg-background py-20 lg:hidden"
       transition:fade
-      use:trapFocus={{ onEscape: closeMenu, restoreFocus: () => openButtonEl }}
+      use:trapFocus={{ onEscape: closeMenu, restoreFocus: focusAfterMenu }}
     >
       <button
         type="button"
@@ -285,7 +291,7 @@
   }
 
   /* Not a measured rect: the reference's own <img width="164">, and the file's
-     intrinsic 986x253, give 164 x 42.1 rendered. The bar's 68px height is
+     intrinsic 500x128, give 164 x 42 rendered. The bar's 68px height is
      emergent from this plus the links' box — it is never set directly. */
   .navbar-logo-img {
     width: 164px;

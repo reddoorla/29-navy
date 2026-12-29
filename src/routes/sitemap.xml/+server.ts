@@ -21,15 +21,19 @@ export const GET: RequestHandler = async ({ fetch, url }) => {
   // /privacy is a route in the filesystem, which no Prismic query can find
   // (#141), so it is added by hand once its policy is final. It carries no
   // <lastmod>: it has no publication date, and "now" would claim the page
-  // changed on every fetch.
+  // changed on every fetch. A Prismic page with that uid never renders there,
+  // because the filesystem route outranks [uid], so it is not listed either
+  // (#160).
   const entries: { path: string; lastmod?: string }[] =
     isPlaceholderRepo || isNetlifyHost(url.hostname)
       ? []
       : [
-          ...(await createClient({ fetch }).getAllByType("page")).map((page) => ({
-            path: page.uid === "home" ? "/" : `/${page.uid}`,
-            lastmod: new Date(page.last_publication_date ?? Date.now()).toISOString(),
-          })),
+          ...(await createClient({ fetch }).getAllByType("page"))
+            .map((page) => ({
+              path: page.uid === "home" ? "/" : `/${page.uid}`,
+              lastmod: new Date(page.last_publication_date ?? Date.now()).toISOString(),
+            }))
+            .filter(({ path }) => path !== PRIVACY_PATH),
           ...(PRIVACY_POLICY_DRAFT ? [] : [{ path: PRIVACY_PATH }]),
         ];
 
