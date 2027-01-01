@@ -3269,4 +3269,4 @@ Closes #54, #62, #63, #64, #67, #162 and #163, and takes the file-size half of #
 
 `@reddoorla/maintenance` goes from 0.104.1 to 0.127.0. The old and new builds serve the same HTML and headers on `/`, `/privacy`, `/health` and a missing page, ignoring build hashes. From 0.127.0 a stored form message is counted in Google Analytics; this site has no form, so nothing is sent and the privacy page stays as it is.
 
-`main-gate.yml` is the current shared template, which retries a failed GitHub read and names it when it gives up (reddoorla/reddoor-maintenance#1897). The other shared configs already matched (reddoorla/reddoor-maintenance#1007). TypeScript 7 and `@types/node` 26 stay behind by earlier fleet decisions.
+`main-gate.yml` is the current shared template, which no longer retries a failure that waiting cannot fix, such as a missing sign-in (reddoorla/reddoor-maintenance#1897). The other shared configs already matched (reddoorla/reddoor-maintenance#1007). TypeScript 7 and `@types/node` 26 stay behind by earlier fleet decisions.
