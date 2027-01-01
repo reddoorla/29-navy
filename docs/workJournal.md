@@ -3264,3 +3264,9 @@ Closes #54, #62, #63, #64, #67, #162 and #163, and takes the file-size half of #
 **#53: the logo** is now the 500px file already in the repo, 15,810 bytes instead of 64,815. It is drawn at 164px, so 500 covers a 3x phone. Nav height and page height are the same before and after at 1280, 900 and 390. The final logo and contact photo are still the client's to send.
 
 **An instrument that called failures passes.** The mutation runner read "no test passed" as red. A run started within a second or two of the last one finds the old dev server's lock and never starts, and that read as red too. It now requires a passed or failed count and retries. Every browser mutation in this PR and in #168 was run again with it; none changed.
+
+## 2027-01-01 — The fleet's current tools and gate (`chore/tools-0127-and-gate`, into `staging`)
+
+`@reddoorla/maintenance` goes from 0.104.1 to 0.127.0. The old and new builds serve the same HTML and headers on `/`, `/privacy`, `/health` and a missing page, ignoring build hashes. From 0.127.0 a stored form message is counted in Google Analytics; this site has no form, so nothing is sent and the privacy page stays as it is.
+
+`main-gate.yml` is the current shared template, which retries a failed GitHub read and names it when it gives up (reddoorla/reddoor-maintenance#1897). The other shared configs already matched (reddoorla/reddoor-maintenance#1007). TypeScript 7 and `@types/node` 26 stay behind by earlier fleet decisions.
